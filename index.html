@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5B21F5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dove l'ho messo?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<title>Dove l'ho messo? — Powered by Wyvern Lab</title>
+<meta name="description" content="Ricorda dove hai riposto le cose importanti: foto, posto e ricerca immediata. Foto e dati restano solo sul tuo telefono, protetti da PIN.">
+<style>
+:root{
+  --violet:#5B21F5; --violet-dark:#4308C9; --violet-deep:#2E057F;
+  --yellow:#E8FF2E; --ink:#1B1035; --ink-soft:#55497A;
+  --card:#FFFFFF; --line:#E7E0FF; --danger:#E5484D; --ok:#12805C;
+  --radius:22px; --shadow:0 18px 40px rgba(30,4,90,.35);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font); color:#fff; min-height:100dvh;
+  background:radial-gradient(120% 90% at 50% -10%,#7A3CFF 0%,var(--violet) 45%,var(--violet-dark) 100%);
+  background-attachment:fixed;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px}
+a{color:inherit}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px calc(118px + env(safe-area-inset-bottom))}
+html,body{overflow-x:clip}
+@media(min-width:900px){.wrap{max-width:980px}}
+.view{display:none;animation:viewIn .35s ease both}
+.view.active{display:block}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.shake{animation:shake .45s ease}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ---------- Logo ---------- */
+.logo{display:flex;align-items:center;gap:14px;justify-content:center}
+.logo svg{flex:none}
+.logo .word{font-size:clamp(26px,7vw,38px);letter-spacing:-.02em;line-height:1.05;white-space:nowrap}
+.logo .word b{font-weight:800}
+.logo .word span{font-weight:300}
+.logo .word .q{color:var(--yellow);font-weight:800}
+.logo.small{justify-content:flex-start;gap:8px;min-width:0}
+.logo.small .word{font-size:18.5px}
+@media(max-width:360px){.logo.small .word{font-size:16.5px}}
+
+/* ---------- Auth screens ---------- */
+.auth{position:relative;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px calc(28px + env(safe-area-inset-bottom));text-align:center}
+.auth .logo{margin-bottom:8px;animation:floaty 5s ease-in-out infinite}
+.auth h1{font-size:22px;margin:18px 0 6px;font-weight:800}
+.auth p.sub{margin:0 0 8px;color:#E4DAFF;font-size:15px;line-height:1.5;max-width:400px}
+.privacy-note{
+  margin:18px auto 4px;max-width:420px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:12px 16px;
+  font-size:13.5px;line-height:1.55;color:#F3EEFF;display:flex;gap:10px;text-align:left;align-items:flex-start;
+}
+.privacy-note svg{flex:none;margin-top:1px}
+.pin-dots{display:flex;gap:12px;justify-content:center;margin:22px 0 6px;min-height:18px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.75);transition:all .15s}
+.pin-dots i.full{background:var(--yellow);border-color:var(--yellow);transform:scale(1.15)}
+.pin-error{min-height:22px;color:#FFD7D7;font-size:14px;font-weight:600;margin:4px 0}
+.keypad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center;margin-top:10px}
+.keypad button{
+  width:76px;height:64px;border-radius:20px;font-size:27px;font-weight:700;color:#fff;
+  background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);
+  transition:transform .08s,background .15s;touch-action:manipulation;
+}
+.keypad button:active{transform:scale(.93);background:rgba(232,255,46,.35)}
+.keypad button.ghost{background:transparent;border-color:transparent;font-size:15px;font-weight:600;color:#E4DAFF}
+.keypad button:disabled{opacity:.35}
+.link-btn{color:var(--yellow);font-weight:700;font-size:15px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+.auth-card{background:var(--card);color:var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;width:100%;max-width:440px;text-align:left;animation:popIn .3s ease both}
+.auth-card h2{margin:0 0 6px;font-size:20px}
+.auth-card p{margin:0 0 14px;color:var(--ink-soft);font-size:14.5px;line-height:1.55}
+
+/* ---------- Forms ---------- */
+label.f{display:block;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin:16px 0 7px}
+label.f:first-of-type{margin-top:0}
+.inp,select.inp,textarea.inp{
+  width:100%;border:2px solid var(--line);border-radius:14px;padding:13px 14px;background:#FBFAFF;color:var(--ink);
+  outline:none;transition:border-color .15s;appearance:none;
+}
+.inp:focus{border-color:var(--violet)}
+textarea.inp{resize:vertical;min-height:74px}
+.hint{font-size:13px;color:var(--ink-soft);line-height:1.5;margin-top:7px}
+.hint.warn{background:#FFF8D6;border:1px solid #F0E08A;border-radius:12px;padding:10px 12px;color:#6B5B00}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;
+  padding:15px 18px;border-radius:16px;font-size:16.5px;font-weight:800;transition:transform .08s,filter .15s;
+  touch-action:manipulation;text-decoration:none;
+}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--yellow);color:var(--ink)}
+.btn.violet{background:var(--violet);color:#fff}
+.btn.soft{background:#F0EAFF;color:var(--violet-deep)}
+.btn.danger{background:#FFE9EA;color:var(--danger)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-row{display:flex;gap:10px;margin-top:18px}
+.btn-row .btn{flex:1}
+
+/* ---------- App header ---------- */
+header.top{padding:calc(18px + env(safe-area-inset-top)) 0 6px;display:flex;align-items:center;gap:8px}
+header.top .spacer{flex:1}
+.icon-btn{
+  width:41px;height:41px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;flex:none;transition:transform .08s;
+}
+.icon-btn:active{transform:scale(.92)}
+.searchbar{position:relative;margin:14px 0 12px}
+.searchbar svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);opacity:.55}
+.searchbar input{
+  width:100%;border:none;border-radius:18px;padding:16px 16px 16px 48px;background:#fff;color:var(--ink);
+  font-size:16.5px;box-shadow:0 10px 26px rgba(30,4,90,.28);outline:none;
+}
+.searchbar input::placeholder{color:#9A8FC4}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:9px 15px;border-radius:999px;font-size:14px;font-weight:700;color:#EDE7FF;
+  background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.3);transition:all .15s;
+}
+.chip.on{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.count-line{font-size:13.5px;color:#DCCFFF;margin:0 2px 12px;font-weight:600}
+
+/* ---------- Grid cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{
+  background:var(--card);color:var(--ink);border-radius:var(--radius);overflow:hidden;text-align:left;padding:0;
+  box-shadow:0 12px 28px rgba(30,4,90,.3);animation:popIn .3s ease both;transition:transform .12s;width:100%;
+}
+.card:active{transform:scale(.975)}
+.card .ph{aspect-ratio:4/3;background:#EFE9FF;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .body{padding:12px 14px 14px}
+.card .name{font-weight:800;font-size:16.5px;line-height:1.25;word-break:break-word}
+.card .place{margin-top:5px;font-size:13.5px;color:var(--ink-soft);display:flex;align-items:center;gap:5px;line-height:1.35}
+.card .place svg{flex:none}
+.empty{
+  text-align:center;background:rgba(255,255,255,.1);border:1.5px dashed rgba(255,255,255,.4);
+  border-radius:var(--radius);padding:38px 22px;color:#F0E9FF;
+}
+.empty h3{margin:14px 0 6px;font-size:19px;color:#fff}
+.empty p{margin:0 auto;max-width:340px;font-size:14.5px;line-height:1.55}
+.fab{
+  position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:40;
+  display:inline-flex;align-items:center;gap:9px;padding:16px 22px;border-radius:999px;
+  background:var(--yellow);color:var(--ink);font-size:16.5px;font-weight:800;
+  box-shadow:0 16px 34px rgba(20,2,60,.45);transition:transform .1s;
+}
+.fab:active{transform:scale(.95)}
+
+/* ---------- Footer / powered ---------- */
+footer.powered{margin-top:34px;padding-top:20px;border-top:1px solid rgba(255,255,255,.25);text-align:center;color:#E4DAFF;font-size:13.5px;line-height:1.7}
+footer.powered b{color:#fff}
+.social-row{display:flex;gap:10px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+.social-row a{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;text-decoration:none;
+  background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700;font-size:14px;
+}
+footer.powered a.mail{color:var(--yellow);font-weight:700;text-decoration:none}
+
+/* ---------- Install banner ---------- */
+.install{
+  display:none;margin:14px 0 4px;background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;
+  box-shadow:var(--shadow);align-items:center;gap:12px;animation:popIn .3s ease both;
+}
+.install.show{display:flex}
+.install .txt{flex:1;font-size:14px;line-height:1.45}
+.install .txt b{display:block;font-size:15px}
+.install .go{background:var(--violet);color:#fff;font-weight:800;border-radius:12px;padding:11px 15px;font-size:14px;flex:none}
+.install .x{color:var(--ink-soft);font-size:20px;padding:6px;flex:none;line-height:1}
+.home-btn{display:inline-flex;align-items:center;gap:8px;margin:12px auto 2px;padding:12px 20px;border-radius:999px;background:var(--yellow);color:#1B1035;font-weight:800;font-size:14.5px;box-shadow:var(--shadow)}
+.install-steps{font-size:15px;line-height:1.7;color:#372B5E}
+.install-steps b{color:var(--ink)}
+
+/* ---------- Modals (bottom sheet) ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(24,2,66,.62);backdrop-filter:blur(3px);z-index:60;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.overlay.open{display:flex}
+.sheet{
+  background:#fff;color:var(--ink);width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;
+  border-radius:26px 26px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));
+  animation:sheetUp .32s cubic-bezier(.2,.9,.25,1) both;
+}
+@media(min-width:700px){.overlay{align-items:center;padding:20px}.sheet{border-radius:26px}}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:46px;height:5px;border-radius:99px;background:#DDD3FF;margin:6px auto 14px}
+.sheet h2{margin:0 0 4px;font-size:21px}
+.sheet .sub{color:var(--ink-soft);font-size:14.5px;line-height:1.55;margin:0 0 8px}
+.detail-photo{border-radius:18px;overflow:hidden;background:#EFE9FF;margin-bottom:16px}
+.detail-photo img{width:100%;max-height:46dvh;object-fit:cover;display:block}
+.detail-photo .nophoto{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.kv{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.kv svg{flex:none;margin-top:2px}
+.kv .k{font-weight:800;min-width:86px;color:var(--ink-soft);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.kv a{color:var(--violet);font-weight:700}
+.photo-pick{display:flex;gap:10px}
+.photo-pick .btn{flex:1;padding:13px 8px;font-size:14.5px}
+.photo-preview{margin-top:12px;border-radius:16px;overflow:hidden;display:none}
+.photo-preview img{width:100%;max-height:240px;object-fit:cover;display:block}
+.gps-line{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px}
+.gps-line .st{flex:1;color:var(--ink-soft);line-height:1.45}
+.mini-btn{padding:9px 14px;border-radius:12px;background:#F0EAFF;color:var(--violet-deep);font-weight:800;font-size:13.5px;flex:none}
+.mini-btn.danger{background:#FFE9EA;color:var(--danger)}
+.help h3{margin:22px 0 6px;font-size:16.5px}
+.help p,.help li{font-size:14.5px;line-height:1.65;color:#372B5E}
+.help ul{margin:6px 0;padding-left:20px}
+.help .privacy-box{background:#F0EAFF;border-radius:16px;padding:14px 16px;margin-top:14px}
+.help .privacy-box p{margin:0}
+.help footer.powered{color:var(--ink-soft);border-top-color:var(--line)}
+.help footer.powered b{color:var(--ink)}
+.help .social-row a{background:#F0EAFF;border-color:var(--line);color:var(--violet-deep)}
+.help footer.powered a.mail{color:var(--violet)}
+.toast{
+  position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,80px);z-index:90;
+  background:var(--ink);color:#fff;padding:14px 20px;border-radius:999px;font-size:14.5px;font-weight:700;
+  box-shadow:0 14px 34px rgba(0,0,0,.4);transition:transform .3s cubic-bezier(.2,.9,.25,1);max-width:92vw;text-align:center;pointer-events:none;
+}
+.toast.show{transform:translate(-50%,0)}
+.hidden{display:none!important}
+.lang-row{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:16px;font-size:14px;font-weight:700}
+.lang-sel{border-radius:999px;padding:9px 34px 9px 14px;font-weight:800;font-size:14px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;appearance:none}
+.lang-sel option{color:#1B1035}
+.auth .lang-row{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;margin:0}
+.sheet .lang-row{justify-content:flex-start;color:var(--ink)}
+.sheet .lang-sel{background:#F0EAFF;color:var(--violet-deep);border-color:var(--line)}
+</style>
+</head>
+<body>
+<!-- Logo riutilizzabile: casa con serratura e chiave gialla -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo-mark" viewBox="0 0 120 120">
+      <path d="M60 12 L99 43 Q106 49 100 56 L95 61 L95 83" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M60 12 L21 43 Q14 49 20 56 L25 61 L25 95 Q25 105 35 105 L64 105" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="60" cy="56" r="14" fill="#fff"/>
+      <path d="M53 64 L67 64 L64 88 Q63 94 60 94 Q57 94 56 88 Z" fill="#fff"/>
+      <g transform="rotate(45 88 92)">
+        <circle cx="80" cy="92" r="10" fill="#E8FF2E"/>
+        <circle cx="80" cy="92" r="4" fill="#5B21F5"/>
+        <rect x="88" y="89" width="24" height="6.5" rx="3" fill="#E8FF2E"/>
+        <rect x="102" y="95" width="6" height="9" rx="2" fill="#E8FF2E"/>
+        <rect x="110" y="95" width="6" height="7" rx="2" fill="#E8FF2E"/>
+      </g>
+    </symbol>
+    <symbol id="logo-mark-dark" viewBox="0 0 120 120">
+      <path d="M60 12 L99 43 Q106 49 100 56 L95 61 L95 83" fill="none" stroke="#5B21F5" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M60 12 L21 43 Q14 49 20 56 L25 61 L25 95 Q25 105 35 105 L64 105" fill="none" stroke="#5B21F5" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="60" cy="56" r="14" fill="#5B21F5"/>
+      <path d="M53 64 L67 64 L64 88 Q63 94 60 94 Q57 94 56 88 Z" fill="#5B21F5"/>
+      <g transform="rotate(45 88 92)">
+        <circle cx="80" cy="92" r="10" fill="#B7C400"/>
+        <circle cx="80" cy="92" r="4" fill="#fff"/>
+        <rect x="88" y="89" width="24" height="6.5" rx="3" fill="#B7C400"/>
+        <rect x="102" y="95" width="6" height="9" rx="2" fill="#B7C400"/>
+        <rect x="110" y="95" width="6" height="7" rx="2" fill="#B7C400"/>
+      </g>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 4a2 2 0 0 1 1 3.73V19a1 1 0 1 1-2 0v-1.27A2 2 0 0 1 12 14z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 17h-2v-2h2zm2.07-7.75-.9.92A3.7 3.7 0 0 0 13 15h-2v-.5a3.7 3.7 0 0 1 1.17-2.83l1.24-1.26A2 2 0 1 0 10 9H8a4 4 0 1 1 8 0 3.83 3.83 0 0 1-.93 2.25z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path fill="currentColor" d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><path fill="currentColor" d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v3.01a2 2 0 0 0 .34 1L4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7l1.66-3.99A2 2 0 0 0 22 7.01V4a2 2 0 0 0-2-2zm-5 12H9v-2h6v2zm5-7-1.35-3H5.35L4 7h16z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-9 14H7v-2h3v2zm0-4H7v-2h3v2zm7 4h-3v-2h3v2zm0-4h-3v-2h3v2zm0-4H7V7h10v2z"/></symbol>
+    <symbol id="i-itch" viewBox="0 0 24 24"><path fill="currentColor" d="M3.36 4.05C2.6 4.6 2 5.87 2 7.29v9.42c0 1.42.6 2.69 1.36 3.24.76.55 2.05.58 3.03-.02l1.14-.7c.45.63 1.18 1.03 2.05 1.03h5.24c.87 0 1.6-.4 2.05-1.03l1.14.7c.98.6 2.27.57 3.03.02.76-.55 1.36-1.82 1.36-3.24V7.29c0-1.42-.6-2.69-1.36-3.24-.76-.55-2.05-.58-3.03.02l-1.14.7c-.45-.63-1.18-1.03-2.05-1.03H9.58c-.87 0-1.6.4-2.05 1.03l-1.14-.7c-.98-.6-2.27-.57-3.03-.02zM7 14.5A1.5 1.5 0 1 1 8.5 13 1.5 1.5 0 0 1 7 14.5zm10 0a1.5 1.5 0 1 1 1.5-1.5A1.5 1.5 0 0 1 17 14.5zM9.5 17h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1z"/></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.41.07 4.69c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.41-.07-4.69C23.73 2.7 21.31.27 16.95.07 15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zm0 10.15A4 4 0 1 1 16 12a4 4 0 0 1-4 3.99zm7.85-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ SCHERMATA PIN (creazione / sblocco / recupero) ============ -->
+<section id="view-auth" class="view">
+  <div class="auth">
+    <div class="lang-row"><label data-i18n="language">Lingua</label><select class="lang-sel" aria-label="Language">
+      <option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option>
+    </select></div>
+    <div class="logo">
+      <svg width="76" height="76" aria-hidden="true"><use href="#logo-mark"/></svg>
+      <div class="word"><b>dove</b> <span>l'ho messo</span><span class="q">?</span></div>
+    </div>
+
+    <div id="auth-pin-block">
+      <h1 id="auth-title">Crea il tuo PIN</h1>
+      <p class="sub" id="auth-sub">Scegli un PIN da 4 a 6 cifre: proteggerà le tue cose da occhi curiosi.</p>
+      <div class="pin-dots" id="pin-dots"></div>
+      <div class="pin-error" id="pin-error" role="alert"></div>
+      <div class="keypad" id="keypad"></div>
+      <button class="link-btn hidden" id="forgot-btn" type="button" data-i18n="forgot">PIN dimenticato?</button>
+    </div>
+
+    <div id="auth-question-block" class="auth-card hidden">
+      <h2 id="q-title">Domanda di sicurezza</h2>
+      <p id="q-sub" data-i18n-html="q_sub">Se un giorno dimentichi il PIN, risponderai a questa domanda per crearne uno nuovo.</p>
+      <label class="f" for="q-select" data-i18n="q_choose">Scegli la domanda</label>
+      <select class="inp" id="q-select"></select>
+      <label class="f" for="q-answer" data-i18n="q_answer_label">La tua risposta</label>
+      <input class="inp" id="q-answer" type="text" autocomplete="off" data-i18n-ph="ph_answer" placeholder="Scrivi la risposta">
+      <p class="hint warn" data-i18n-html="q_hint"><b>Consiglio:</b> scegli una risposta che sai solo tu, non una che si trova sui social.</p>
+      <div class="pin-error" id="q-error" role="alert" style="color:var(--danger)"></div>
+      <button class="btn violet" id="q-save" type="button" data-i18n="q_save_open">Salva e apri l'app</button>
+    </div>
+
+    <div id="auth-recover-block" class="auth-card hidden">
+      <h2 data-i18n="recover_title">Recupera l'accesso</h2>
+      <p data-i18n="recover_sub">Rispondi alla tua domanda di sicurezza per impostare un nuovo PIN. Oggetti e foto non si perdono.</p>
+      <label class="f" id="recover-q-label">Domanda</label>
+      <input class="inp" id="recover-answer" type="text" autocomplete="off" data-i18n-ph="ph_answer2" placeholder="La tua risposta">
+      <div class="pin-error" id="recover-error" role="alert" style="color:var(--danger)"></div>
+      <button class="btn violet" id="recover-go" type="button" data-i18n="recover_go">Verifica la risposta</button>
+      <button class="link-btn" id="recover-back" type="button" style="color:var(--violet);display:block;margin:6px auto 0" data-i18n="back_pin">Torna al PIN</button>
+    </div>
+
+    <div class="privacy-note">
+      <svg width="20" height="20" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span data-i18n-html="privacy_note"><b>Privacy totale:</b> foto e dati restano solo sul tuo telefono e non vengono visti o gestiti da terzi. Nessun account, nessuna registrazione.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="view-app" class="view">
+  <div class="wrap">
+    <header class="top">
+      <div class="logo small">
+        <svg width="42" height="42" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <div class="word"><b>dove</b> <span>l'ho messo</span><span class="q">?</span></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="help-btn" type="button" data-i18n-aria="how_title" aria-label="Come funziona"><svg width="23" height="23"><use href="#i-help"/></svg></button>
+      <button class="icon-btn" id="settings-btn" type="button" data-i18n-aria="security_pin" aria-label="Sicurezza e PIN"><svg width="23" height="23"><use href="#i-shield"/></svg></button>
+      <button class="icon-btn" id="lock-btn" type="button" data-i18n-aria="lock_now" aria-label="Blocca ora"><svg width="23" height="23"><use href="#i-lock"/></svg></button>
+    </header>
+
+    <div class="install" id="install-banner">
+      <svg width="38" height="38" aria-hidden="true"><use href="#logo-mark-dark"/></svg>
+      <div class="txt"><b data-i18n="install_title">Aggiungi alla schermata Home</b><span id="install-txt">Ritrova l'app tra le altre, con la sua icona viola.</span></div>
+      <button class="go" id="install-go" type="button" data-i18n="add">Aggiungi</button>
+      <button class="x" id="install-x" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+    </div>
+
+    <div class="searchbar">
+      <svg width="22" height="22"><use href="#i-search"/></svg>
+      <input id="search" type="search" data-i18n-ph="ph_search" placeholder="Cosa stai cercando?" autocomplete="off">
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="count-line" id="count-line"></p>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">
+      <svg width="64" height="64" aria-hidden="true"><use href="#logo-mark"/></svg>
+      <h3 id="empty-title">Non hai ancora salvato niente</h3>
+      <p id="empty-txt">Tocca «Aggiungi» e salva il primo oggetto: foto, nome e dove l'hai riposto. Quando lo cercherai, lo ritroverai in un attimo.</p>
+    </div>
+
+    <footer class="powered">
+      <div>Powered by <b>Wyvern Lab</b></div>
+      <button class="home-btn install-manual" type="button"><svg width="30" height="30" aria-hidden="true"><use href="#logo-mark-dark"/></svg><span data-i18n="install_title">Aggiungi alla schermata Home</span></button>
+      <div class="social-row">
+        <a href="https://wyvern-lab.itch.io" target="_blank" rel="noopener"><svg width="19" height="19"><use href="#i-itch"/></svg>itch.io</a>
+        <a href="https://www.instagram.com/wyvernlab.games/" target="_blank" rel="noopener"><svg width="19" height="19"><use href="#i-insta"/></svg>@wyvernlab.games</a>
+      </div>
+      <div data-i18n-html="problems">Problemi o consigli? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a></div>
+      <div data-i18n="footer_local">Foto e dati restano solo sul tuo telefono.</div>
+    </footer>
+  </div>
+  <button class="fab" id="add-btn" type="button"><svg width="22" height="22"><use href="#i-plus"/></svg><span data-i18n="add">Aggiungi</span></button>
+</section>
+
+<!-- ============ SCHEDA OGGETTO ============ -->
+<div class="overlay" id="ov-detail"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="detail-photo" id="d-photo"></div>
+  <h2 id="d-name"></h2>
+  <div class="kv"><svg width="20" height="20"><use href="#i-pin"/></svg><span class="k" data-i18n="where">Dove</span><span id="d-place"></span></div>
+  <div class="kv hidden" id="d-note-row"><svg width="20" height="20"><use href="#i-note"/></svg><span class="k" data-i18n="note">Nota</span><span id="d-note"></span></div>
+  <div class="kv hidden" id="d-gps-row"><svg width="20" height="20"><use href="#i-search"/></svg><span class="k" data-i18n="position">Posizione</span><span><a id="d-maps" href="#" target="_blank" rel="noopener" data-i18n="open_maps">Apri in Maps</a></span></div>
+  <div class="btn-row">
+    <button class="btn primary" id="d-move" type="button" data-i18n="moved">L'ho spostato</button>
+    <button class="btn soft" id="d-edit" type="button" data-i18n="edit">Modifica</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn danger" id="d-delete" type="button" data-i18n="delete">Elimina</button>
+    <button class="btn soft" data-close type="button" data-i18n="close">Chiudi</button>
+  </div>
+</div></div>
+
+<!-- ============ SPOSTATO ============ -->
+<div class="overlay" id="ov-move"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2 data-i18n="moved_q">L'hai spostato?</h2>
+  <p class="sub" data-i18n-html="move_sub">Scrivi il nuovo posto di <b id="m-name"></b> e aggiorniamo tutto.</p>
+  <label class="f" for="m-place" data-i18n="new_place">Nuovo posto</label>
+  <input class="inp" id="m-place" type="text" data-i18n-ph="ph_new_place" placeholder="Es. Cassetto del comodino">
+  <div class="btn-row">
+    <button class="btn soft" data-close type="button" data-i18n="cancel">Annulla</button>
+    <button class="btn violet" id="m-save" type="button" data-i18n="save_new_place">Salva il nuovo posto</button>
+  </div>
+</div></div>
+
+<!-- ============ FORM OGGETTO ============ -->
+<div class="overlay" id="ov-form"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="f-title">Aggiungi un oggetto</h2>
+  <p class="sub" data-i18n="form_sub">Foto, nome e dove l'hai riposto. Ci vogliono pochi secondi.</p>
+  <label class="f" data-i18n="photo">Foto</label>
+  <div class="photo-pick">
+    <button class="btn soft" id="f-camera-btn" type="button"><svg width="20" height="20"><use href="#i-camera"/></svg><span data-i18n="take_photo">Scatta foto</span></button>
+    <button class="btn soft" id="f-gallery-btn" type="button"><svg width="20" height="20"><use href="#i-image"/></svg><span data-i18n="from_gallery">Dalla galleria</span></button>
+  </div>
+  <input class="hidden" id="f-camera" type="file" accept="image/*" capture="environment">
+  <input class="hidden" id="f-gallery" type="file" accept="image/*">
+  <div class="photo-preview" id="f-preview"><img id="f-preview-img" alt="Anteprima foto"></div>
+  <label class="f" for="f-name" data-i18n="item_name">Nome dell'oggetto *</label>
+  <input class="inp" id="f-name" type="text" data-i18n-ph="ph_name" placeholder="Es. Passaporto">
+  <label class="f" for="f-place" data-i18n="where_put">Dove l'ho messo *</label>
+  <input class="inp" id="f-place" type="text" data-i18n-ph="ph_place" placeholder="Es. Cassetto della scrivania, in fondo">
+  <label class="f" for="f-note" data-i18n="note_opt">Nota (facoltativa)</label>
+  <textarea class="inp" id="f-note" data-i18n-ph="ph_note" placeholder="Es. Dentro la busta blu, sotto i documenti"></textarea>
+  <label class="f" data-i18n="gps_opt">Posizione GPS (facoltativa)</label>
+  <div class="gps-line">
+    <span class="st" id="f-gps-status">Utile per cose lasciate fuori casa: auto, garage, casa al mare.</span>
+    <button class="mini-btn" id="f-gps-add" type="button" data-i18n="gps_add">Aggiungi posizione</button>
+    <button class="mini-btn danger hidden" id="f-gps-remove" type="button" data-i18n="remove">Rimuovi</button>
+  </div>
+  <div class="pin-error" id="f-error" role="alert" style="color:var(--danger)"></div>
+  <div class="btn-row">
+    <button class="btn soft" data-close type="button" data-i18n="cancel">Annulla</button>
+    <button class="btn primary" id="f-save" type="button" data-i18n="save">Salva</button>
+  </div>
+</div></div>
+
+<!-- ============ SICUREZZA ============ -->
+<div class="overlay" id="ov-settings"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2 data-i18n="security">Sicurezza</h2>
+  <p class="sub" data-i18n="settings_sub">Il PIN protegge l'app: senza sblocco non si vede niente. L'app si riblocca da sola dopo 15 minuti senza usarla.</p>
+  <div class="btn-row" style="flex-direction:column">
+    <div class="lang-row"><label data-i18n="language">Lingua</label><select class="lang-sel" aria-label="Language">
+      <option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option>
+    </select></div>
+    <button class="btn soft" id="s-change-pin" type="button" data-i18n="change_pin">Cambia PIN</button>
+    <button class="btn soft" id="s-change-question" type="button" data-i18n="change_question">Cambia domanda di sicurezza</button>
+    <button class="btn violet" id="s-lock-now" type="button" data-i18n="lock_now">Blocca ora</button>
+    <button class="btn soft" data-close type="button" data-i18n="close">Chiudi</button>
+  </div>
+</div></div>
+
+<!-- ============ CONFERMA ============ -->
+<div class="overlay" id="ov-confirm"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2 id="c-title">Sei sicuro?</h2>
+  <p class="sub" id="c-txt"></p>
+  <div class="btn-row">
+    <button class="btn soft" data-close type="button" data-i18n="cancel">Annulla</button>
+    <button class="btn danger" id="c-yes" type="button" data-i18n="yes_delete">Sì, elimina</button>
+  </div>
+</div></div>
+
+<!-- ============ COME FUNZIONA ============ -->
+<div class="overlay" id="ov-help"><div class="sheet help" id="help-sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2 data-i18n="how_title">Come funziona</h2>
+  <div id="help-body">
+  <p class="sub">«Dove l'ho messo?» ti aiuta a ricordare dove hai riposto le cose importanti: documenti, chiavi di scorta, caricabatterie, regali nascosti e tutto quello che sparisce sempre.</p>
+
+  <h3>Aggiungere un oggetto</h3>
+  <p>Tocca <b data-i18n="add">Aggiungi</b>, scatta una foto (o sceglila dalla galleria), scrivi il nome e dove l'hai messo. Se vuoi, aggiungi una nota con i dettagli: «dentro la busta blu», «in fondo al cassetto». Salva: fatto.</p>
+
+  <h3>Ritrovare un oggetto</h3>
+  <p>Scrivi nella ricerca in alto il nome, il posto o una parola della nota: l'app ti mostra subito la scheda con la foto grande e il posto esatto. Puoi anche filtrare per posto con le etichette sopra la griglia.</p>
+
+  <h3>Se sposti qualcosa</h3>
+  <p>Apri la scheda dell'oggetto e tocca <b>«L'ho spostato»</b>: scrivi il nuovo posto e l'app si aggiorna. Dalla scheda puoi anche modificare o eliminare l'oggetto.</p>
+
+  <h3 data-i18n="gps_opt">Posizione GPS (facoltativa)</h3>
+  <p>Per le cose lasciate fuori casa — in auto, in garage, nella casa al mare — puoi allegare la posizione GPS quando salvi l'oggetto. Dalla scheda la riapri in Maps. È facoltativa: se non la aggiungi, l'app non chiede niente e funziona identica. In alcuni browser o dentro altre pagine la posizione potrebbe non essere disponibile: in quel caso l'app te lo dice e puoi salvare comunque senza.</p>
+
+  <h3>Il PIN di protezione</h3>
+  <ul>
+    <li>Al primo avvio crei un PIN da 4 a 6 cifre e scegli una domanda di sicurezza.</li>
+    <li>Senza PIN non si vede niente: né oggetti né foto.</li>
+    <li>Dopo 5 tentativi sbagliati l'app si blocca per un po', come quella della banca.</li>
+    <li>Dopo 15 minuti senza usarla, l'app si riblocca da sola. Puoi anche bloccarla subito con il lucchetto in alto.</li>
+    <li>Puoi cambiare PIN e domanda dall'icona dello scudo in alto.</li>
+  </ul>
+
+  <h3>Se dimentichi il PIN</h3>
+  <p>Nella schermata del PIN tocca <b>«PIN dimenticato?»</b> e rispondi alla domanda di sicurezza che hai scelto all'inizio: potrai impostare un nuovo PIN senza perdere oggetti e foto. Consiglio: scegli una risposta che sai solo tu, non una che si trova sui social.</p>
+
+  <h3>Le foto</h3>
+  <p>Quando aggiungi un oggetto, l'app si fa una copia sua della foto. Se poi cancelli la foto dalla galleria del telefono, quella nell'app resta. L'unico modo per perderla è eliminare l'oggetto dall'app o cancellare i dati del browser.</p>
+
+  <h3 data-i18n="install_title">Aggiungi alla schermata Home</h3>
+  <p>Se apri l'app dal browser, un invito ti propone di aggiungerla alla schermata Home: così la ritrovi tra le altre app, con la sua icona viola. Su iPhone: tocca <b>Condividi</b> e poi <b>«Aggiungi alla schermata Home»</b>.</p>
+
+  <div class="privacy-box">
+    <h3 style="margin-top:0">Privacy</h3>
+    <p><b>Foto e dati restano solo sul tuo telefono</b> e non vengono visti o gestiti da terzi. Non c'è nessun account, nessuna registrazione e nessun server: tutto è salvato nella memoria del tuo dispositivo, protetto dal PIN. Se cambi telefono o cancelli i dati del browser, gli oggetti salvati non si possono recuperare: tienine conto per le cose davvero importanti.</p>
+  </div>
+  </div>
+
+  <footer class="powered">
+    <div>Powered by <b>Wyvern Lab</b></div>
+    <button class="home-btn install-manual" type="button"><svg width="30" height="30" aria-hidden="true"><use href="#logo-mark-dark"/></svg><span data-i18n="install_title">Aggiungi alla schermata Home</span></button>
+    <div class="social-row">
+      <a href="https://wyvern-lab.itch.io" target="_blank" rel="noopener"><svg width="19" height="19"><use href="#i-itch"/></svg>itch.io</a>
+      <a href="https://www.instagram.com/wyvernlab.games/" target="_blank" rel="noopener"><svg width="19" height="19"><use href="#i-insta"/></svg>@wyvernlab.games</a>
+    </div>
+    <div data-i18n-html="problems">Problemi o consigli? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a></div>
+  </footer>
+  <div class="btn-row"><button class="btn violet" data-close type="button" data-i18n="got_it">Ho capito</button></div>
+</div></div>
+
+<div class="overlay" id="ov-install"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="logo" style="justify-content:flex-start;margin-bottom:10px"><svg width="52" height="52" aria-hidden="true"><use href="#logo-mark-dark"/></svg><div class="word" style="color:var(--violet)"><b>dove</b> <span>l'ho messo</span><span class="q" style="color:#B7C400">?</span></div></div>
+  <h2 data-i18n="install_title">Aggiungi alla schermata Home</h2>
+  <p class="install-steps" id="install-steps"></p>
+  <div class="btn-row"><button class="btn violet" data-close type="button" data-i18n="got_it">Ho capito</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ============================================================
+   Dove l'ho messo? — versione pubblica, tutto locale.
+   Oggetti e foto in IndexedDB, PIN e risposta solo come hash.
+   Nessuna chiamata di rete, nessun account.
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const LS = {
+  get(k){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function norm(s){ return String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+const HELP_HTML = {"it": "  <p class=\"sub\">«Dove l'ho messo?» ti aiuta a ricordare dove hai riposto le cose importanti: documenti, chiavi di scorta, caricabatterie, regali nascosti e tutto quello che sparisce sempre.</p>\n\n  <h3>Aggiungere un oggetto</h3>\n  <p>Tocca <b>Aggiungi</b>, scatta una foto (o sceglila dalla galleria), scrivi il nome e dove l'hai messo. Se vuoi, aggiungi una nota con i dettagli: «dentro la busta blu», «in fondo al cassetto». Salva: fatto.</p>\n\n  <h3>Ritrovare un oggetto</h3>\n  <p>Scrivi nella ricerca in alto il nome, il posto o una parola della nota: l'app ti mostra subito la scheda con la foto grande e il posto esatto. Puoi anche filtrare per posto con le etichette sopra la griglia.</p>\n\n  <h3>Se sposti qualcosa</h3>\n  <p>Apri la scheda dell'oggetto e tocca <b>«L'ho spostato»</b>: scrivi il nuovo posto e l'app si aggiorna. Dalla scheda puoi anche modificare o eliminare l'oggetto.</p>\n\n  <h3>Posizione GPS (facoltativa)</h3>\n  <p>Per le cose lasciate fuori casa — in auto, in garage, nella casa al mare — puoi allegare la posizione GPS quando salvi l'oggetto. Dalla scheda la riapri in Maps. È facoltativa: se non la aggiungi, l'app non chiede niente e funziona identica. In alcuni browser o dentro altre pagine la posizione potrebbe non essere disponibile: in quel caso l'app te lo dice e puoi salvare comunque senza.</p>\n\n  <h3>Il PIN di protezione</h3>\n  <ul>\n    <li>Al primo avvio crei un PIN da 4 a 6 cifre e scegli una domanda di sicurezza.</li>\n    <li>Senza PIN non si vede niente: né oggetti né foto.</li>\n    <li>Dopo 5 tentativi sbagliati l'app si blocca per un po', come quella della banca.</li>\n    <li>Dopo 15 minuti senza usarla, l'app si riblocca da sola. Puoi anche bloccarla subito con il lucchetto in alto.</li>\n    <li>Puoi cambiare PIN e domanda dall'icona dello scudo in alto.</li>\n  </ul>\n\n  <h3>Se dimentichi il PIN</h3>\n  <p>Nella schermata del PIN tocca <b>«PIN dimenticato?»</b> e rispondi alla domanda di sicurezza che hai scelto all'inizio: potrai impostare un nuovo PIN senza perdere oggetti e foto. Consiglio: scegli una risposta che sai solo tu, non una che si trova sui social.</p>\n\n  <h3>Le foto</h3>\n  <p>Quando aggiungi un oggetto, l'app si fa una copia sua della foto. Se poi cancelli la foto dalla galleria del telefono, quella nell'app resta. L'unico modo per perderla è eliminare l'oggetto dall'app o cancellare i dati del browser.</p>\n\n  <h3>Aggiungi alla schermata Home</h3>\n  <p>Se apri l'app dal browser, un invito ti propone di aggiungerla alla schermata Home: così la ritrovi tra le altre app, con la sua icona viola. Su iPhone: tocca <b>Condividi</b> e poi <b>«Aggiungi alla schermata Home»</b>.</p>\n\n  <div class=\"privacy-box\">\n    <h3 style=\"margin-top:0\">Privacy</h3>\n    <p><b>Foto e dati restano solo sul tuo telefono</b> e non vengono visti o gestiti da terzi. Non c'è nessun account, nessuna registrazione e nessun server: tutto è salvato nella memoria del tuo dispositivo, protetto dal PIN. Se cambi telefono o cancelli i dati del browser, gli oggetti salvati non si possono recuperare: tienine conto per le cose davvero importanti.</p>\n  </div>", "en": "<p class=\"sub\">“Dove l'ho messo?” helps you remember where you put important things: documents, spare keys, chargers, hidden gifts and everything that always disappears.</p>\n<h3>Adding an item</h3><p>Tap <b>Add</b>, take a photo (or choose one from the gallery), write the name and where you put it. If you like, add a note with details: “inside the blue envelope”, “at the back of the drawer”. Save: done.</p>\n<h3>Finding an item</h3><p>Type the name, the place or a word from the note in the search at the top: the app immediately shows the card with the large photo and the exact place. You can also filter by place with the labels above the grid.</p>\n<h3>If you move something</h3><p>Open the item card and tap <b>“I moved it”</b>: write the new place and the app updates. From the card you can also edit or delete the item.</p>\n<h3>GPS location (optional)</h3><p>For things left away from home — in the car, in the garage, at the holiday home — you can attach the GPS location when you save the item. From the card you reopen it in Maps. It is optional: if you do not add it, the app asks nothing and works the same. In some browsers or inside other pages the location may not be available: in that case the app tells you and you can still save without it.</p>\n<h3>The protection PIN</h3><ul><li>At first launch you create a PIN of 4 to 6 digits and choose a security question.</li><li>Without the PIN nothing is visible: neither items nor photos.</li><li>After 5 wrong attempts the app locks for a while, like a banking app.</li><li>After 15 minutes of not being used, the app locks itself again. You can also lock it immediately with the padlock at the top.</li><li>You can change PIN and question from the shield icon at the top.</li></ul>\n<h3>If you forget your PIN</h3><p>On the PIN screen tap <b>“Forgot your PIN?”</b> and answer the security question you chose at the start: you can set a new PIN without losing items and photos. Tip: choose an answer only you know, not one that can be found on social media.</p>\n<h3>Photos</h3><p>When you add an item, the app makes its own copy of the photo. If you later delete the photo from your phone gallery, the one in the app stays. The only way to lose it is to delete the item from the app or clear the browser data.</p>\n<h3>Add to Home Screen</h3><p>If you open the app from the browser, an invitation suggests adding it to the Home Screen: so you find it with your other apps, with its purple icon. On iPhone: tap <b>Share</b> and then <b>“Add to Home Screen”</b>.</p>\n<div class=\"privacy-box\"><h3 style=\"margin-top:0\">Privacy</h3><p><b>Photos and data stay only on your phone</b> and are not seen or handled by third parties. There is no account, no registration and no server: everything is saved in your device memory, protected by the PIN. If you change phone or clear the browser data, saved items cannot be recovered: keep that in mind for truly important things.</p></div>", "es": "<p class=\"sub\">«Dove l'ho messo?» te ayuda a recordar dónde guardaste las cosas importantes: documentos, llaves de repuesto, cargadores, regalos escondidos y todo lo que siempre desaparece.</p>\n<h3>Añadir un objeto</h3><p>Toca <b>Añadir</b>, haz una foto (o elígela de la galería), escribe el nombre y dónde lo guardaste. Si quieres, añade una nota con detalles: «dentro del sobre azul», «al fondo del cajón». Guarda: listo.</p>\n<h3>Encontrar un objeto</h3><p>Escribe en la búsqueda de arriba el nombre, el lugar o una palabra de la nota: la app te muestra enseguida la ficha con la foto grande y el lugar exacto. También puedes filtrar por lugar con las etiquetas sobre la cuadrícula.</p>\n<h3>Si mueves algo</h3><p>Abre la ficha del objeto y toca <b>«Lo moví»</b>: escribe el nuevo lugar y la app se actualiza. Desde la ficha también puedes editar o eliminar el objeto.</p>\n<h3>Ubicación GPS (opcional)</h3><p>Para cosas fuera de casa — en el coche, en el garaje, en la casa de vacaciones — puedes adjuntar la ubicación GPS al guardar el objeto. Desde la ficha la reabres en Maps. Es opcional: si no la añades, la app no pide nada y funciona igual. En algunos navegadores o dentro de otras páginas la ubicación puede no estar disponible: en ese caso la app te lo dice y puedes guardar sin ella.</p>\n<h3>El PIN de protección</h3><ul><li>Al primer inicio creas un PIN de 4 a 6 cifras y eliges una pregunta de seguridad.</li><li>Sin el PIN no se ve nada: ni objetos ni fotos.</li><li>Tras 5 intentos fallidos la app se bloquea un rato, como la del banco.</li><li>Tras 15 minutos sin usarla, la app se bloquea sola. También puedes bloquearla enseguida con el candado de arriba.</li><li>Puedes cambiar PIN y pregunta desde el icono del escudo de arriba.</li></ul>\n<h3>Si olvidas tu PIN</h3><p>En la pantalla del PIN toca <b>«¿Olvidaste tu PIN?»</b> y responde a la pregunta de seguridad que elegiste al principio: podrás crear un nuevo PIN sin perder objetos ni fotos. Consejo: elige una respuesta que solo tú sepas, no una que se encuentre en redes sociales.</p>\n<h3>Las fotos</h3><p>Cuando añades un objeto, la app hace su propia copia de la foto. Si luego borras la foto de la galería del teléfono, la de la app permanece. La única forma de perderla es eliminar el objeto de la app o borrar los datos del navegador.</p>\n<h3>Añadir a la pantalla de inicio</h3><p>Si abres la app desde el navegador, una invitación te propone añadirla a la pantalla de inicio: así la encuentras con las demás apps, con su icono morado. En iPhone: toca <b>Compartir</b> y luego <b>«Añadir a pantalla de inicio»</b>.</p>\n<div class=\"privacy-box\"><h3 style=\"margin-top:0\">Privacidad</h3><p><b>Las fotos y los datos quedan solo en tu teléfono</b> y no los ven ni gestionan terceros. No hay cuenta, ni registro, ni servidor: todo se guarda en la memoria de tu dispositivo, protegido por el PIN. Si cambias de teléfono o borras los datos del navegador, los objetos guardados no se pueden recuperar: tenlo en cuenta para las cosas realmente importantes.</p></div>", "fr": "<p class=\"sub\">« Dove l'ho messo ? » t'aide à te rappeler où tu as rangé les choses importantes : documents, clés de secours, chargeurs, cadeaux cachés et tout ce qui disparaît toujours.</p>\n<h3>Ajouter un objet</h3><p>Touche <b>Ajouter</b>, prends une photo (ou choisis-la dans la galerie), écris le nom et où tu l'as rangé. Si tu veux, ajoute une note avec des détails : « dans l'enveloppe bleue », « au fond du tiroir ». Enregistre : c'est fait.</p>\n<h3>Retrouver un objet</h3><p>Écris dans la recherche en haut le nom, l'endroit ou un mot de la note : l'app te montre aussitôt la fiche avec la grande photo et l'endroit exact. Tu peux aussi filtrer par endroit avec les étiquettes au-dessus de la grille.</p>\n<h3>Si tu déplaces quelque chose</h3><p>Ouvre la fiche de l'objet et touche <b>« Je l'ai déplacé »</b> : écris le nouvel endroit et l'app se met à jour. Depuis la fiche, tu peux aussi modifier ou supprimer l'objet.</p>\n<h3>Position GPS (facultative)</h3><p>Pour les affaires hors de la maison — dans la voiture, au garage, à la maison de vacances — tu peux joindre la position GPS quand tu enregistres l'objet. Depuis la fiche, tu la rouvres dans Maps. C'est facultatif : si tu ne l'ajoutes pas, l'app ne demande rien et fonctionne pareil. Dans certains navigateurs ou dans d'autres pages, la position peut ne pas être disponible : dans ce cas, l'app te le dit et tu peux enregistrer sans.</p>\n<h3>Le PIN de protection</h3><ul><li>Au premier lancement, tu crées un PIN de 4 à 6 chiffres et tu choisis une question de sécurité.</li><li>Sans le PIN, rien ne se voit : ni objets ni photos.</li><li>Après 5 essais incorrects, l'app se bloque un moment, comme celle de la banque.</li><li>Après 15 minutes sans utilisation, l'app se reverrouille seule. Tu peux aussi la verrouiller aussitôt avec le cadenas en haut.</li><li>Tu peux changer PIN et question depuis l'icône bouclier en haut.</li></ul>\n<h3>Si tu oublies ton PIN</h3><p>Sur l'écran du PIN, touche <b>« PIN oublié ? »</b> et réponds à la question de sécurité choisie au début : tu pourras créer un nouveau PIN sans perdre objets ni photos. Conseil : choisis une réponse que toi seul connais, pas une qui se trouve sur les réseaux sociaux.</p>\n<h3>Les photos</h3><p>Quand tu ajoutes un objet, l'app fait sa propre copie de la photo. Si tu supprimes ensuite la photo de la galerie du téléphone, celle de l'app reste. Le seul moyen de la perdre est de supprimer l'objet de l'app ou d'effacer les données du navigateur.</p>\n<h3>Ajouter à l'écran d'accueil</h3><p>Si tu ouvres l'app depuis le navigateur, une invitation te propose de l'ajouter à l'écran d'accueil : tu la retrouves ainsi parmi les autres apps, avec son icône violette. Sur iPhone : touche <b>Partager</b> puis <b>« Sur l'écran d'accueil »</b>.</p>\n<div class=\"privacy-box\"><h3 style=\"margin-top:0\">Confidentialité</h3><p><b>Photos et données restent uniquement sur ton téléphone</b> et ne sont ni vues ni gérées par des tiers. Aucun compte, aucune inscription, aucun serveur : tout est enregistré dans la mémoire de ton appareil, protégé par le PIN. Si tu changes de téléphone ou effaces les données du navigateur, les objets enregistrés ne peuvent pas être récupérés : gardes-en compte pour les choses vraiment importantes.</p></div>", "de": "<p class=\"sub\">„Dove l'ho messo?“ hilft dir, dich zu erinnern, wo du wichtige Sachen hingelegt hast: Dokumente, Ersatzschlüssel, Ladegeräte, versteckte Geschenke und alles, was immer verschwindet.</p>\n<h3>Einen Gegenstand hinzufügen</h3><p>Tippe auf <b>Hinzufügen</b>, mache ein Foto (oder wähle eines aus der Galerie), schreibe den Namen und wo du es hingelegt hast. Wenn du willst, füge eine Notiz mit Details hinzu: „im blauen Umschlag“, „ganz hinten in der Schublade“. Speichern: fertig.</p>\n<h3>Einen Gegenstand wiederfinden</h3><p>Schreibe oben in die Suche den Namen, den Ort oder ein Wort aus der Notiz: Die App zeigt dir sofort die Karte mit dem großen Foto und dem genauen Ort. Du kannst auch mit den Etiketten über dem Raster nach Ort filtern.</p>\n<h3>Wenn du etwas umlegst</h3><p>Öffne die Karte des Gegenstands und tippe auf <b>„Ich habe es umgelegt“</b>: Schreibe den neuen Ort, und die App aktualisiert sich. Von der Karte aus kannst du den Gegenstand auch bearbeiten oder löschen.</p>\n<h3>GPS-Standort (optional)</h3><p>Für Sachen außerhalb des Hauses — im Auto, in der Garage, im Ferienhaus — kannst du beim Speichern den GPS-Standort anhängen. Von der Karte aus öffnest du ihn in Maps. Er ist optional: Wenn du ihn nicht hinzufügst, fragt die App nichts und funktioniert genauso. In manchen Browsern oder innerhalb anderer Seiten ist der Standort vielleicht nicht verfügbar: Dann sagt die App es dir, und du kannst auch ohne speichern.</p>\n<h3>Die Schutz-PIN</h3><ul><li>Beim ersten Start erstellst du eine PIN mit 4 bis 6 Ziffern und wählst eine Sicherheitsfrage.</li><li>Ohne PIN sieht man nichts: weder Gegenstände noch Fotos.</li><li>Nach 5 Fehlversuchen sperrt sich die App eine Weile, wie die der Bank.</li><li>Nach 15 Minuten ohne Nutzung sperrt sich die App von selbst. Du kannst sie auch sofort mit dem Schloss oben sperren.</li><li>PIN und Frage kannst du über das Schild-Symbol oben ändern.</li></ul>\n<h3>Wenn du deine PIN vergisst</h3><p>Tippe auf dem PIN-Bildschirm auf <b>„PIN vergessen?“</b> und beantworte die Sicherheitsfrage, die du am Anfang gewählt hast: Du kannst eine neue PIN erstellen, ohne Gegenstände und Fotos zu verlieren. Tipp: Wähle eine Antwort, die nur du kennst, keine, die man in sozialen Netzwerken findet.</p>\n<h3>Die Fotos</h3><p>Wenn du einen Gegenstand hinzufügst, macht die App ihre eigene Kopie des Fotos. Löschst du das Foto später aus der Handy-Galerie, bleibt das in der App. Verlieren kannst du es nur, wenn du den Gegenstand aus der App löschst oder die Browserdaten löschst.</p>\n<h3>Zum Startbildschirm hinzufügen</h3><p>Öffnest du die App im Browser, schlägt dir eine Einladung vor, sie zum Startbildschirm hinzuzufügen: So findest du sie bei deinen anderen Apps, mit ihrem lila Symbol. Auf dem iPhone: Tippe auf <b>Teilen</b> und dann auf <b>„Zum Home-Bildschirm“</b>.</p>\n<div class=\"privacy-box\"><h3 style=\"margin-top:0\">Privatsphäre</h3><p><b>Fotos und Daten bleiben nur auf deinem Handy</b> und werden von Dritten weder gesehen noch verwaltet. Kein Konto, keine Registrierung, kein Server: Alles wird im Speicher deines Geräts gespeichert, geschützt durch die PIN. Wechselst du das Handy oder löschst die Browserdaten, können gespeicherte Gegenstände nicht wiederhergestellt werden: Behalte das für wirklich wichtige Sachen im Kopf.</p></div>"};
+/* ---------- Lingue: IT EN ES FR DE (marchio sempre in italiano) ---------- */
+const I18N = {
+it:{language:'Lingua',forgot:'PIN dimenticato?',q_title:'Domanda di sicurezza',q_choose:'Scegli la domanda',q_answer_label:'La tua risposta',q_save_open:"Salva e apri l'app",q_save:'Salva la domanda',q_change_title:'Cambia domanda di sicurezza',q_sub:'Se un giorno dimentichi il PIN, risponderai a questa domanda per crearne uno nuovo.',q_sub_change:'Scegli la nuova domanda e scrivi la risposta: servirà se dimentichi il PIN.',q_hint:'<b>Consiglio:</b> scegli una risposta che sai solo tu, non una che si trova sui social.',recover_title:"Recupera l'accesso",recover_sub:'Rispondi alla tua domanda di sicurezza per impostare un nuovo PIN. Oggetti e foto non si perdono.',recover_q:'Domanda',recover_go:'Verifica la risposta',back_pin:'Torna al PIN',privacy_note:'<b>Privacy totale:</b> foto e dati restano solo sul tuo telefono e non vengono visti o gestiti da terzi. Nessun account, nessuna registrazione.',install_title:'Aggiungi alla schermata Home',install_txt:"Ritrova l'app tra le altre, con la sua icona viola.",install_ios:'Tocca Condividi e poi «Aggiungi alla schermata Home».',install_steps:'<b>Da itch.io:</b> dentro la pagina del gioco l\'aggiunta diretta non è possibile. Apri questa pagina nel browser del telefono, poi segui i passi qui sotto.<br><br><b>Android (Chrome):</b> tocca il menu <b>⋮</b> in alto a destra → <b>«Aggiungi a schermata Home»</b> oppure <b>«Installa app»</b>.<br><br><b>iPhone (Safari):</b> tocca <b>Condividi</b> → <b>«Aggiungi alla schermata Home»</b>.<br><br>Così ritrovi l\'app tra le altre, con la sua icona viola.',add:'Aggiungi',got_it:'Ho capito',ph_search:'Cosa stai cercando?',ph_answer:'Scrivi la risposta',ph_answer2:'La tua risposta',ph_new_place:'Es. Cassetto del comodino',ph_name:'Es. Passaporto',ph_place:'Es. Cassetto della scrivania, in fondo',ph_note:'Es. Dentro la busta blu, sotto i documenti',where:'Dove',note:'Nota',position:'Posizione',open_maps:'Apri in Maps',moved:"L'ho spostato",edit:'Modifica',delete:'Elimina',close:'Chiudi',moved_q:"L'hai spostato?",move_sub:'Scrivi il nuovo posto di <b id="m-name"></b> e aggiorniamo tutto.',new_place:'Nuovo posto',cancel:'Annulla',save_new_place:'Salva il nuovo posto',add_item:'Aggiungi un oggetto',edit_item:'Modifica oggetto',form_sub:"Foto, nome e dove l'hai riposto. Ci vogliono pochi secondi.",photo:'Foto',take_photo:'Scatta foto',from_gallery:'Dalla galleria',item_name:"Nome dell'oggetto *",where_put:"Dove l'ho messo *",note_opt:'Nota (facoltativa)',gps_opt:'Posizione GPS (facoltativa)',gps_add:'Aggiungi posizione',gps_update:'Aggiorna posizione',remove:'Rimuovi',save:'Salva',security:'Sicurezza',security_pin:'Sicurezza e PIN',settings_sub:"Il PIN protegge l'app: senza sblocco non si vede niente. L'app si riblocca da sola dopo 15 minuti senza usarla.",change_pin:'Cambia PIN',change_question:'Cambia domanda di sicurezza',lock_now:'Blocca ora',sure:'Sei sicuro?',yes_delete:'Sì, elimina',how_title:'Come funziona',problems:'Problemi o consigli? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a>',footer_local:'Foto e dati restano solo sul tuo telefono.',
+auth:{'setup-pin':['Crea il tuo PIN','Scegli un PIN da 4 a 6 cifre: proteggerà le tue cose da occhi curiosi. Poi tocca OK.'],'setup-confirm':['Ripeti il PIN','Inserisci di nuovo lo stesso PIN per confermarlo.'],lock:['Bentornato!','Inserisci il PIN per aprire l\'app.'],'recover-new':['Nuovo PIN','Risposta giusta. Ora scegli un nuovo PIN da 4 a 6 cifre, poi tocca OK.'],'recover-confirm':['Ripeti il nuovo PIN','Inserisci di nuovo lo stesso PIN per confermarlo.'],'change-current':['PIN attuale','Inserisci il PIN che usi adesso.'],'change-new':['Nuovo PIN','Scegli il nuovo PIN da 4 a 6 cifre, poi tocca OK.'],'change-confirm':['Ripeti il nuovo PIN','Inserisci di nuovo lo stesso PIN per confermarlo.']},
+cancel_key:'Cancella',pin_len:'Il PIN deve avere da 4 a 6 cifre.',pin_mismatch:'I due PIN non coincidono. Riprova.',pin_wrong:'PIN sbagliato. Tentativi rimasti: {n}.',pin_current_wrong:'PIN attuale sbagliato.',too_many:'Troppi tentativi sbagliati. Riprova tra {n} secondi.',no_question:'Nessuna domanda di sicurezza salvata: senza PIN non si può entrare.',answer_short:'Scrivi una risposta di almeno 2 lettere.',answer_wrong:'Risposta sbagliata. Tentativi rimasti: {n}.',toast_q_updated:'Domanda di sicurezza aggiornata.',toast_ready:'Tutto pronto. Buona ricerca!',toast_pin_reset:'PIN reimpostato. Bentornato!',toast_pin_changed:'PIN cambiato.',toast_relocked:'App ribloccata per sicurezza.',db_error:"Non riesco a leggere l'archivio su questo dispositivo.",all_places:'Tutti i posti',empty_title:'Non hai ancora salvato niente',empty_txt:"Tocca «Aggiungi» e salva il primo oggetto: foto, nome e dove l'hai riposto. Quando lo cercherai, lo ritroverai in un attimo.",not_found_title:'Niente trovato',not_found_txt:"Nessun oggetto corrisponde alla ricerca. Prova con un'altra parola o togli il filtro del posto.",count_one:'1 oggetto',count_many:'{n} oggetti',count_found:' trovati',count_saved:' salvati sul tuo telefono',photo_of:'Foto di {name}',write_new_place:'Scrivi il nuovo posto.',toast_moved:'Aggiornato: ora è in «{place}».',delete_title:'Eliminare «{name}»?',delete_txt:'La scheda e la sua foto verranno cancellate da questo telefono. Non si può annullare.',toast_deleted:'Oggetto eliminato.',gps_saved:'Posizione salvata ({lat}, {lng}). Dalla scheda la riapri in Maps.',gps_hint:'Utile per cose lasciate fuori casa: auto, garage, casa al mare.',photo_error:"Non riesco a leggere questa foto. Provane un'altra.",gps_unavailable:'La posizione non è disponibile in questo browser. Puoi salvare comunque senza.',gps_searching:'Sto cercando la posizione…',gps_denied:'Permesso posizione negato (può succedere dentro altre pagine). Puoi salvare comunque senza, o riprovare dal browser.',gps_not_found:'Posizione non trovata. Puoi salvare comunque senza, o riprovare tra poco.',need_name:"Scrivi il nome dell'oggetto.",need_place:"Scrivi dove l'hai messo.",save_error:'Salvataggio non riuscito: memoria del telefono piena?',toast_updated:'Oggetto aggiornato.',toast_saved:"Salvato! Ora sai dove l'hai messo.",
+questions:['Come si chiamava il tuo primo animale domestico?','In che città sei nato/a?','Come si chiamava la tua scuola elementare?','Qual è il tuo piatto preferito?','Come si chiamava il tuo migliore amico da bambino/a?','Qual è il nome della via dove sei cresciuto/a?','Qual è il tuo film preferito?','Come si chiama tua nonna materna?']},
+en:{language:'Language',forgot:'Forgot your PIN?',q_title:'Security question',q_choose:'Choose the question',q_answer_label:'Your answer',q_save_open:'Save and open the app',q_save:'Save the question',q_change_title:'Change security question',q_sub:'If you ever forget your PIN, you will answer this question to create a new one.',q_sub_change:'Choose the new question and write the answer: you will need it if you forget your PIN.',q_hint:'<b>Tip:</b> choose an answer only you know, not one that can be found on social media.',recover_title:'Recover access',recover_sub:'Answer your security question to set a new PIN. Your items and photos will not be lost.',recover_q:'Question',recover_go:'Check the answer',back_pin:'Back to PIN',privacy_note:'<b>Total privacy:</b> photos and data stay only on your phone and are not seen or handled by third parties. No account, no registration.',install_title:'Add to Home Screen',install_txt:'Find the app with your others, with its purple icon.',install_ios:'Tap Share, then “Add to Home Screen”.',install_steps:'<b>From itch.io:</b> adding directly inside the game page is not possible. Open this page in your phone browser, then follow the steps below.<br><br><b>Android (Chrome):</b> tap the <b>⋮</b> menu at the top right → <b>“Add to Home screen”</b> or <b>“Install app”</b>.<br><br><b>iPhone (Safari):</b> tap <b>Share</b> → <b>“Add to Home Screen”</b>.<br><br>You will then find the app with your others, with its purple icon.',add:'Add',got_it:'Got it',ph_search:'What are you looking for?',ph_answer:'Write the answer',ph_answer2:'Your answer',ph_new_place:'E.g. Bedside drawer',ph_name:'E.g. Passport',ph_place:'E.g. Desk drawer, at the back',ph_note:'E.g. Inside the blue envelope, under the documents',where:'Where',note:'Note',position:'Location',open_maps:'Open in Maps',moved:'I moved it',edit:'Edit',delete:'Delete',close:'Close',moved_q:'Did you move it?',move_sub:'Write the new place for <b id="m-name"></b> and we will update everything.',new_place:'New place',cancel:'Cancel',save_new_place:'Save the new place',add_item:'Add an item',edit_item:'Edit item',form_sub:'Photo, name and where you put it. It takes a few seconds.',photo:'Photo',take_photo:'Take photo',from_gallery:'From gallery',item_name:'Item name *',where_put:'Where I put it *',note_opt:'Note (optional)',gps_opt:'GPS location (optional)',gps_add:'Add location',gps_update:'Update location',remove:'Remove',save:'Save',security:'Security',security_pin:'Security and PIN',settings_sub:'The PIN protects the app: without unlocking, nothing is visible. The app locks itself again after 15 minutes of not being used.',change_pin:'Change PIN',change_question:'Change security question',lock_now:'Lock now',sure:'Are you sure?',yes_delete:'Yes, delete',how_title:'How it works',problems:'Problems or suggestions? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a>',footer_local:'Photos and data stay only on your phone.',
+auth:{'setup-pin':['Create your PIN','Choose a PIN of 4 to 6 digits: it will protect your things from curious eyes. Then tap OK.'],'setup-confirm':['Repeat the PIN','Enter the same PIN again to confirm it.'],lock:['Welcome back!','Enter your PIN to open the app.'],'recover-new':['New PIN','Correct answer. Now choose a new PIN of 4 to 6 digits, then tap OK.'],'recover-confirm':['Repeat the new PIN','Enter the same PIN again to confirm it.'],'change-current':['Current PIN','Enter the PIN you use now.'],'change-new':['New PIN','Choose the new PIN of 4 to 6 digits, then tap OK.'],'change-confirm':['Repeat the new PIN','Enter the same PIN again to confirm it.']},
+cancel_key:'Delete',pin_len:'The PIN must be 4 to 6 digits.',pin_mismatch:'The two PINs do not match. Try again.',pin_wrong:'Wrong PIN. Attempts left: {n}.',pin_current_wrong:'Current PIN is wrong.',too_many:'Too many wrong attempts. Try again in {n} seconds.',no_question:'No security question saved: without the PIN you cannot get in.',answer_short:'Write an answer of at least 2 letters.',answer_wrong:'Wrong answer. Attempts left: {n}.',toast_q_updated:'Security question updated.',toast_ready:'All set. Happy searching!',toast_pin_reset:'PIN reset. Welcome back!',toast_pin_changed:'PIN changed.',toast_relocked:'App locked again for security.',db_error:'I cannot read the archive on this device.',all_places:'All places',empty_title:'You have not saved anything yet',empty_txt:'Tap “Add” and save your first item: photo, name and where you put it. When you look for it, you will find it in a moment.',not_found_title:'Nothing found',not_found_txt:'No item matches your search. Try another word or remove the place filter.',count_one:'1 item',count_many:'{n} items',count_found:' found',count_saved:' saved on your phone',photo_of:'Photo of {name}',write_new_place:'Write the new place.',toast_moved:'Updated: now it is in “{place}”.',delete_title:'Delete “{name}”?',delete_txt:'The card and its photo will be deleted from this phone. This cannot be undone.',toast_deleted:'Item deleted.',gps_saved:'Location saved ({lat}, {lng}). From the card you can reopen it in Maps.',gps_hint:'Useful for things left away from home: car, garage, holiday home.',photo_error:'I cannot read this photo. Try another one.',gps_unavailable:'Location is not available in this browser. You can still save without it.',gps_searching:'Looking for your location…',gps_denied:'Location permission denied (this can happen inside other pages). You can still save without it, or try again from the browser.',gps_not_found:'Location not found. You can still save without it, or try again soon.',need_name:'Write the item name.',need_place:'Write where you put it.',save_error:'Saving failed: is your phone storage full?',toast_updated:'Item updated.',toast_saved:'Saved! Now you know where you put it.',
+questions:['What was your first pet called?','In which city were you born?','What was your primary school called?','What is your favourite dish?','What was your best friend called as a child?','What is the name of the street where you grew up?','What is your favourite film?','What is your maternal grandmother called?']},
+es:{language:'Idioma',forgot:'¿Olvidaste tu PIN?',q_title:'Pregunta de seguridad',q_choose:'Elige la pregunta',q_answer_label:'Tu respuesta',q_save_open:'Guardar y abrir la app',q_save:'Guardar la pregunta',q_change_title:'Cambiar pregunta de seguridad',q_sub:'Si un día olvidas tu PIN, responderás a esta pregunta para crear uno nuevo.',q_sub_change:'Elige la nueva pregunta y escribe la respuesta: la necesitarás si olvidas tu PIN.',q_hint:'<b>Consejo:</b> elige una respuesta que solo tú sepas, no una que se encuentre en redes sociales.',recover_title:'Recuperar el acceso',recover_sub:'Responde a tu pregunta de seguridad para crear un nuevo PIN. No perderás objetos ni fotos.',recover_q:'Pregunta',recover_go:'Comprobar la respuesta',back_pin:'Volver al PIN',privacy_note:'<b>Privacidad total:</b> las fotos y los datos quedan solo en tu teléfono y no los ven ni gestionan terceros. Sin cuenta, sin registro.',install_title:'Añadir a la pantalla de inicio',install_txt:'Encuentra la app con las demás, con su icono morado.',install_ios:'Toca Compartir y luego «Añadir a pantalla de inicio».',install_steps:'<b>Desde itch.io:</b> dentro de la página del juego no se puede añadir directamente. Abre esta página en el navegador del teléfono y sigue estos pasos.<br><br><b>Android (Chrome):</b> toca el menú <b>⋮</b> arriba a la derecha → <b>«Añadir a pantalla de inicio»</b> o <b>«Instalar app»</b>.<br><br><b>iPhone (Safari):</b> toca <b>Compartir</b> → <b>«Añadir a pantalla de inicio»</b>.<br><br>Así encontrarás la app con las demás, con su icono morado.',add:'Añadir',got_it:'Entendido',ph_search:'¿Qué estás buscando?',ph_answer:'Escribe la respuesta',ph_answer2:'Tu respuesta',ph_new_place:'Ej. Cajón de la mesilla',ph_name:'Ej. Pasaporte',ph_place:'Ej. Cajón del escritorio, al fondo',ph_note:'Ej. Dentro del sobre azul, bajo los documentos',where:'Dónde',note:'Nota',position:'Ubicación',open_maps:'Abrir en Maps',moved:'Lo moví',edit:'Editar',delete:'Eliminar',close:'Cerrar',moved_q:'¿Lo moviste?',move_sub:'Escribe el nuevo lugar de <b id="m-name"></b> y lo actualizamos todo.',new_place:'Nuevo lugar',cancel:'Cancelar',save_new_place:'Guardar el nuevo lugar',add_item:'Añadir un objeto',edit_item:'Editar objeto',form_sub:'Foto, nombre y dónde lo guardaste. Solo unos segundos.',photo:'Foto',take_photo:'Hacer foto',from_gallery:'De la galería',item_name:'Nombre del objeto *',where_put:'Dónde lo puse *',note_opt:'Nota (opcional)',gps_opt:'Ubicación GPS (opcional)',gps_add:'Añadir ubicación',gps_update:'Actualizar ubicación',remove:'Quitar',save:'Guardar',security:'Seguridad',security_pin:'Seguridad y PIN',settings_sub:'El PIN protege la app: sin desbloquearla no se ve nada. La app se bloquea sola tras 15 minutos sin usarla.',change_pin:'Cambiar PIN',change_question:'Cambiar pregunta de seguridad',lock_now:'Bloquear ahora',sure:'¿Seguro?',yes_delete:'Sí, eliminar',how_title:'Cómo funciona',problems:'¿Problemas o sugerencias? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a>',footer_local:'Las fotos y los datos quedan solo en tu teléfono.',
+auth:{'setup-pin':['Crea tu PIN','Elige un PIN de 4 a 6 cifras: protegerá tus cosas de miradas curiosas. Luego toca OK.'],'setup-confirm':['Repite el PIN','Escribe otra vez el mismo PIN para confirmarlo.'],lock:['¡Hola de nuevo!','Escribe tu PIN para abrir la app.'],'recover-new':['Nuevo PIN','Respuesta correcta. Elige un nuevo PIN de 4 a 6 cifras y toca OK.'],'recover-confirm':['Repite el nuevo PIN','Escribe otra vez el mismo PIN para confirmarlo.'],'change-current':['PIN actual','Escribe el PIN que usas ahora.'],'change-new':['Nuevo PIN','Elige el nuevo PIN de 4 a 6 cifras y toca OK.'],'change-confirm':['Repite el nuevo PIN','Escribe otra vez el mismo PIN para confirmarlo.']},
+cancel_key:'Borrar',pin_len:'El PIN debe tener de 4 a 6 cifras.',pin_mismatch:'Los dos PIN no coinciden. Inténtalo de nuevo.',pin_wrong:'PIN incorrecto. Intentos restantes: {n}.',pin_current_wrong:'PIN actual incorrecto.',too_many:'Demasiados intentos fallidos. Inténtalo en {n} segundos.',no_question:'No hay pregunta de seguridad guardada: sin el PIN no puedes entrar.',answer_short:'Escribe una respuesta de al menos 2 letras.',answer_wrong:'Respuesta incorrecta. Intentos restantes: {n}.',toast_q_updated:'Pregunta de seguridad actualizada.',toast_ready:'Todo listo. ¡Buena búsqueda!',toast_pin_reset:'PIN restablecido. ¡Hola de nuevo!',toast_pin_changed:'PIN cambiado.',toast_relocked:'App bloqueada de nuevo por seguridad.',db_error:'No puedo leer el archivo en este dispositivo.',all_places:'Todos los lugares',empty_title:'Aún no has guardado nada',empty_txt:'Toca «Añadir» y guarda tu primer objeto: foto, nombre y dónde lo guardaste. Cuando lo busques, lo encontrarás en un momento.',not_found_title:'Nada encontrado',not_found_txt:'Ningún objeto coincide con la búsqueda. Prueba otra palabra o quita el filtro de lugar.',count_one:'1 objeto',count_many:'{n} objetos',count_found:' encontrados',count_saved:' guardados en tu teléfono',photo_of:'Foto de {name}',write_new_place:'Escribe el nuevo lugar.',toast_moved:'Actualizado: ahora está en «{place}».',delete_title:'¿Eliminar «{name}»?',delete_txt:'La ficha y su foto se borrarán de este teléfono. No se puede deshacer.',toast_deleted:'Objeto eliminado.',gps_saved:'Ubicación guardada ({lat}, {lng}). Desde la ficha la reabres en Maps.',gps_hint:'Útil para cosas fuera de casa: coche, garaje, casa de vacaciones.',photo_error:'No puedo leer esta foto. Prueba otra.',gps_unavailable:'La ubicación no está disponible en este navegador. Puedes guardar sin ella.',gps_searching:'Buscando tu ubicación…',gps_denied:'Permiso de ubicación denegado (puede pasar dentro de otras páginas). Puedes guardar sin ella o reintentarlo desde el navegador.',gps_not_found:'Ubicación no encontrada. Puedes guardar sin ella o reintentarlo pronto.',need_name:'Escribe el nombre del objeto.',need_place:'Escribe dónde lo pusiste.',save_error:'No se pudo guardar: ¿memoria del teléfono llena?',toast_updated:'Objeto actualizado.',toast_saved:'¡Guardado! Ahora sabes dónde lo pusiste.',
+questions:['¿Cómo se llamaba tu primera mascota?','¿En qué ciudad naciste?','¿Cómo se llamaba tu escuela primaria?','¿Cuál es tu plato favorito?','¿Cómo se llamaba tu mejor amigo de niño/a?','¿Cómo se llama la calle donde creciste?','¿Cuál es tu película favorita?','¿Cómo se llama tu abuela materna?']},
+fr:{language:'Langue',forgot:'PIN oublié ?',q_title:'Question de sécurité',q_choose:'Choisis la question',q_answer_label:'Ta réponse',q_save_open:"Enregistrer et ouvrir l'app",q_save:'Enregistrer la question',q_change_title:'Changer la question de sécurité',q_sub:'Si un jour tu oublies ton PIN, tu répondras à cette question pour en créer un nouveau.',q_sub_change:'Choisis la nouvelle question et écris la réponse : elle servira si tu oublies ton PIN.',q_hint:'<b>Conseil :</b> choisis une réponse que toi seul connais, pas une qui se trouve sur les réseaux sociaux.',recover_title:"Récupérer l'accès",recover_sub:'Réponds à ta question de sécurité pour créer un nouveau PIN. Objets et photos ne seront pas perdus.',recover_q:'Question',recover_go:'Vérifier la réponse',back_pin:'Retour au PIN',privacy_note:'<b>Confidentialité totale :</b> photos et données restent uniquement sur ton téléphone et ne sont ni vues ni gérées par des tiers. Aucun compte, aucune inscription.',install_title:"Ajouter à l'écran d'accueil",install_txt:'Retrouve l\'app parmi les autres, avec son icône violette.',install_ios:'Touche Partager puis « Sur l\'écran d\'accueil ».',install_steps:'<b>Depuis itch.io :</b> l\'ajout direct dans la page du jeu n\'est pas possible. Ouvre cette page dans le navigateur du téléphone, puis suis les étapes ci-dessous.<br><br><b>Android (Chrome) :</b> touche le menu <b>⋮</b> en haut à droite → <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer l\'application »</b>.<br><br><b>iPhone (Safari) :</b> touche <b>Partager</b> → <b>« Sur l\'écran d\'accueil »</b>.<br><br>Tu retrouveras l\'app parmi les autres, avec son icône violette.',add:'Ajouter',got_it:'Compris',ph_search:'Que cherches-tu ?',ph_answer:'Écris la réponse',ph_answer2:'Ta réponse',ph_new_place:'Ex. Tiroir de la table de nuit',ph_name:'Ex. Passeport',ph_place:'Ex. Tiroir du bureau, au fond',ph_note:"Ex. Dans l'enveloppe bleue, sous les documents",where:'Où',note:'Note',position:'Position',open_maps:'Ouvrir dans Maps',moved:"Je l'ai déplacé",edit:'Modifier',delete:'Supprimer',close:'Fermer',moved_q:"Tu l'as déplacé ?",move_sub:'Écris le nouvel endroit de <b id="m-name"></b> et on met tout à jour.',new_place:'Nouvel endroit',cancel:'Annuler',save_new_place:'Enregistrer le nouvel endroit',add_item:'Ajouter un objet',edit_item:"Modifier l'objet",form_sub:"Photo, nom et où tu l'as rangé. Quelques secondes suffisent.",photo:'Photo',take_photo:'Prendre une photo',from_gallery:'Depuis la galerie',item_name:"Nom de l'objet *",where_put:"Où je l'ai mis *",note_opt:'Note (facultative)',gps_opt:'Position GPS (facultative)',gps_add:'Ajouter la position',gps_update:'Mettre à jour la position',remove:'Retirer',save:'Enregistrer',security:'Sécurité',security_pin:'Sécurité et PIN',settings_sub:"Le PIN protège l'app : sans déverrouillage, rien ne se voit. L'app se reverrouille seule après 15 minutes sans utilisation.",change_pin:'Changer le PIN',change_question:'Changer la question de sécurité',lock_now:'Verrouiller',sure:'Tu es sûr ?',yes_delete:'Oui, supprimer',how_title:'Comment ça marche',problems:'Problèmes ou suggestions ? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a>',footer_local:'Photos et données restent uniquement sur ton téléphone.',
+auth:{'setup-pin':['Crée ton PIN','Choisis un PIN de 4 à 6 chiffres : il protégera tes affaires des regards curieux. Puis touche OK.'],'setup-confirm':['Répète le PIN','Saisis à nouveau le même PIN pour le confirmer.'],lock:['Bon retour !',"Saisis ton PIN pour ouvrir l'app."],'recover-new':['Nouveau PIN','Bonne réponse. Choisis un nouveau PIN de 4 à 6 chiffres, puis touche OK.'],'recover-confirm':['Répète le nouveau PIN','Saisis à nouveau le même PIN pour le confirmer.'],'change-current':['PIN actuel','Saisis le PIN que tu utilises maintenant.'],'change-new':['Nouveau PIN','Choisis le nouveau PIN de 4 à 6 chiffres, puis touche OK.'],'change-confirm':['Répète le nouveau PIN','Saisis à nouveau le même PIN pour le confirmer.']},
+cancel_key:'Effacer',pin_len:'Le PIN doit comporter de 4 à 6 chiffres.',pin_mismatch:'Les deux PIN ne correspondent pas. Réessaie.',pin_wrong:'PIN incorrect. Essais restants : {n}.',pin_current_wrong:'PIN actuel incorrect.',too_many:"Trop d'essais incorrects. Réessaie dans {n} secondes.",no_question:'Aucune question de sécurité enregistrée : sans le PIN, impossible d\'entrer.',answer_short:'Écris une réponse d\'au moins 2 lettres.',answer_wrong:'Mauvaise réponse. Essais restants : {n}.',toast_q_updated:'Question de sécurité mise à jour.',toast_ready:'Tout est prêt. Bonne recherche !',toast_pin_reset:'PIN réinitialisé. Bon retour !',toast_pin_changed:'PIN changé.',toast_relocked:'App reverrouillée pour la sécurité.',db_error:"Je n'arrive pas à lire l'archive sur cet appareil.",all_places:'Tous les endroits',empty_title:"Tu n'as encore rien enregistré",empty_txt:"Touche « Ajouter » et enregistre ton premier objet : photo, nom et où tu l'as rangé. Quand tu le chercheras, tu le retrouveras en un instant.",not_found_title:'Rien trouvé',not_found_txt:"Aucun objet ne correspond à la recherche. Essaie un autre mot ou retire le filtre d'endroit.",count_one:'1 objet',count_many:'{n} objets',count_found:' trouvés',count_saved:' enregistrés sur ton téléphone',photo_of:'Photo de {name}',write_new_place:'Écris le nouvel endroit.',toast_moved:'Mis à jour : il est maintenant dans « {place} ».',delete_title:'Supprimer « {name} » ?',delete_txt:'La fiche et sa photo seront supprimées de ce téléphone. Impossible d\'annuler.',toast_deleted:'Objet supprimé.',gps_saved:'Position enregistrée ({lat}, {lng}). Depuis la fiche, tu la rouvres dans Maps.',gps_hint:'Utile pour les affaires hors de la maison : voiture, garage, maison de vacances.',photo_error:"Je n'arrive pas à lire cette photo. Essaies-en une autre.",gps_unavailable:"La position n'est pas disponible dans ce navigateur. Tu peux enregistrer sans.",gps_searching:'Recherche de ta position…',gps_denied:"Autorisation de position refusée (cela peut arriver dans d'autres pages). Tu peux enregistrer sans, ou réessayer depuis le navigateur.",gps_not_found:'Position introuvable. Tu peux enregistrer sans, ou réessayer bientôt.',need_name:"Écris le nom de l'objet.",need_place:"Écris où tu l'as mis.",save_error:'Échec de l\'enregistrement : mémoire du téléphone pleine ?',toast_updated:'Objet mis à jour.',toast_saved:"Enregistré ! Maintenant tu sais où tu l'as mis.",
+questions:["Comment s'appelait ton premier animal de compagnie ?","Dans quelle ville es-tu né(e) ?","Comment s'appelait ton école primaire ?","Quel est ton plat préféré ?","Comment s'appelait ton meilleur ami d'enfance ?","Quel est le nom de la rue où tu as grandi ?","Quel est ton film préféré ?","Comment s'appelle ta grand-mère maternelle ?"]},
+de:{language:'Sprache',forgot:'PIN vergessen?',q_title:'Sicherheitsfrage',q_choose:'Wähle die Frage',q_answer_label:'Deine Antwort',q_save_open:'Speichern und App öffnen',q_save:'Frage speichern',q_change_title:'Sicherheitsfrage ändern',q_sub:'Falls du deine PIN eines Tages vergisst, beantwortest du diese Frage, um eine neue zu erstellen.',q_sub_change:'Wähle die neue Frage und schreibe die Antwort: Du brauchst sie, falls du deine PIN vergisst.',q_hint:'<b>Tipp:</b> Wähle eine Antwort, die nur du kennst, keine, die man in sozialen Netzwerken findet.',recover_title:'Zugang wiederherstellen',recover_sub:'Beantworte deine Sicherheitsfrage, um eine neue PIN zu erstellen. Gegenstände und Fotos gehen nicht verloren.',recover_q:'Frage',recover_go:'Antwort prüfen',back_pin:'Zurück zur PIN',privacy_note:'<b>Totale Privatsphäre:</b> Fotos und Daten bleiben nur auf deinem Handy und werden von Dritten weder gesehen noch verwaltet. Kein Konto, keine Registrierung.',install_title:'Zum Startbildschirm hinzufügen',install_txt:'Finde die App bei deinen anderen, mit ihrem lila Symbol.',install_ios:'Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.',install_steps:'<b>Von itch.io:</b> Direkt auf der Spielseite ist das Hinzufügen nicht möglich. Öffne diese Seite im Browser deines Handys und folge dann diesen Schritten.<br><br><b>Android (Chrome):</b> Tippe oben rechts auf das Menü <b>⋮</b> → <b>„Zum Startbildschirm hinzufügen“</b> oder <b>„App installieren“</b>.<br><br><b>iPhone (Safari):</b> Tippe auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b>.<br><br>So findest du die App bei deinen anderen, mit ihrem lila Symbol.',add:'Hinzufügen',got_it:'Verstanden',ph_search:'Was suchst du?',ph_answer:'Antwort schreiben',ph_answer2:'Deine Antwort',ph_new_place:'Z. B. Nachttischschublade',ph_name:'Z. B. Reisepass',ph_place:'Z. B. Schreibtischschublade, ganz hinten',ph_note:'Z. B. Im blauen Umschlag, unter den Dokumenten',where:'Wo',note:'Notiz',position:'Standort',open_maps:'In Maps öffnen',moved:'Ich habe es umgelegt',edit:'Bearbeiten',delete:'Löschen',close:'Schließen',moved_q:'Hast du es umgelegt?',move_sub:'Schreibe den neuen Ort von <b id="m-name"></b>, wir aktualisieren alles.',new_place:'Neuer Ort',cancel:'Abbrechen',save_new_place:'Neuen Ort speichern',add_item:'Gegenstand hinzufügen',edit_item:'Gegenstand bearbeiten',form_sub:'Foto, Name und wo du es hingelegt hast. Dauert nur wenige Sekunden.',photo:'Foto',take_photo:'Foto aufnehmen',from_gallery:'Aus der Galerie',item_name:'Name des Gegenstands *',where_put:'Wo ich es hingelegt habe *',note_opt:'Notiz (optional)',gps_opt:'GPS-Standort (optional)',gps_add:'Standort hinzufügen',gps_update:'Standort aktualisieren',remove:'Entfernen',save:'Speichern',security:'Sicherheit',security_pin:'Sicherheit und PIN',settings_sub:'Die PIN schützt die App: Ohne Entsperren sieht man nichts. Die App sperrt sich nach 15 Minuten ohne Nutzung von selbst.',change_pin:'PIN ändern',change_question:'Sicherheitsfrage ändern',lock_now:'Jetzt sperren',sure:'Bist du sicher?',yes_delete:'Ja, löschen',how_title:'So funktioniert es',problems:'Probleme oder Vorschläge? <a class="mail" href="mailto:wyvernlab.games@gmail.com">wyvernlab.games@gmail.com</a>',footer_local:'Fotos und Daten bleiben nur auf deinem Handy.',
+auth:{'setup-pin':['Erstelle deine PIN','Wähle eine PIN mit 4 bis 6 Ziffern: Sie schützt deine Sachen vor neugierigen Blicken. Dann tippe auf OK.'],'setup-confirm':['PIN wiederholen','Gib dieselbe PIN noch einmal ein, um sie zu bestätigen.'],lock:['Willkommen zurück!','Gib deine PIN ein, um die App zu öffnen.'],'recover-new':['Neue PIN','Richtige Antwort. Wähle jetzt eine neue PIN mit 4 bis 6 Ziffern und tippe auf OK.'],'recover-confirm':['Neue PIN wiederholen','Gib dieselbe PIN noch einmal ein, um sie zu bestätigen.'],'change-current':['Aktuelle PIN','Gib die PIN ein, die du jetzt benutzt.'],'change-new':['Neue PIN','Wähle die neue PIN mit 4 bis 6 Ziffern und tippe auf OK.'],'change-confirm':['Neue PIN wiederholen','Gib dieselbe PIN noch einmal ein, um sie zu bestätigen.']},
+cancel_key:'Löschen',pin_len:'Die PIN muss 4 bis 6 Ziffern haben.',pin_mismatch:'Die beiden PINs stimmen nicht überein. Versuch es noch einmal.',pin_wrong:'Falsche PIN. Übrige Versuche: {n}.',pin_current_wrong:'Aktuelle PIN ist falsch.',too_many:'Zu viele Fehlversuche. Versuch es in {n} Sekunden noch einmal.',no_question:'Keine Sicherheitsfrage gespeichert: Ohne PIN kommst du nicht hinein.',answer_short:'Schreibe eine Antwort mit mindestens 2 Buchstaben.',answer_wrong:'Falsche Antwort. Übrige Versuche: {n}.',toast_q_updated:'Sicherheitsfrage aktualisiert.',toast_ready:'Alles bereit. Viel Erfolg beim Suchen!',toast_pin_reset:'PIN zurückgesetzt. Willkommen zurück!',toast_pin_changed:'PIN geändert.',toast_relocked:'App aus Sicherheitsgründen wieder gesperrt.',db_error:'Ich kann das Archiv auf diesem Gerät nicht lesen.',all_places:'Alle Orte',empty_title:'Du hast noch nichts gespeichert',empty_txt:'Tippe auf „Hinzufügen“ und speichere deinen ersten Gegenstand: Foto, Name und wo du ihn hingelegt hast. Wenn du ihn suchst, findest du ihn im Nu.',not_found_title:'Nichts gefunden',not_found_txt:'Kein Gegenstand passt zur Suche. Versuch ein anderes Wort oder entferne den Ortsfilter.',count_one:'1 Gegenstand',count_many:'{n} Gegenstände',count_found:' gefunden',count_saved:' auf deinem Handy gespeichert',photo_of:'Foto von {name}',write_new_place:'Schreibe den neuen Ort.',toast_moved:'Aktualisiert: Jetzt ist es in „{place}“.',delete_title:'„{name}“ löschen?',delete_txt:'Die Karte und ihr Foto werden von diesem Handy gelöscht. Das kann nicht rückgängig gemacht werden.',toast_deleted:'Gegenstand gelöscht.',gps_saved:'Standort gespeichert ({lat}, {lng}). Von der Karte aus öffnest du ihn in Maps.',gps_hint:'Nützlich für Sachen außerhalb des Hauses: Auto, Garage, Ferienhaus.',photo_error:'Ich kann dieses Foto nicht lesen. Versuch ein anderes.',gps_unavailable:'Der Standort ist in diesem Browser nicht verfügbar. Du kannst auch ohne speichern.',gps_searching:'Standort wird gesucht…',gps_denied:'Standortberechtigung verweigert (das kann in anderen Seiten passieren). Du kannst auch ohne speichern oder es im Browser erneut versuchen.',gps_not_found:'Standort nicht gefunden. Du kannst auch ohne speichern oder es bald erneut versuchen.',need_name:'Schreibe den Namen des Gegenstands.',need_place:'Schreibe, wo du es hingelegt hast.',save_error:'Speichern fehlgeschlagen: Ist der Handyspeicher voll?',toast_updated:'Gegenstand aktualisiert.',toast_saved:'Gespeichert! Jetzt weißt du, wo du es hingelegt hast.',
+questions:['Wie hieß dein erstes Haustier?','In welcher Stadt wurdest du geboren?','Wie hieß deine Grundschule?','Was ist dein Lieblingsgericht?','Wie hieß dein bester Freund als Kind?','Wie heißt die Straße, in der du aufgewachsen bist?','Was ist dein Lieblingsfilm?','Wie heißt deine Großmutter mütterlicherseits?']}
+};
+const LANGS = ['it','en','es','fr','de'];
+let lang = (() => {
+  const saved = LS.get('dlm_lang');
+  if (saved && LANGS.includes(saved)) return saved;
+  const nav = (navigator.language || 'it').slice(0,2).toLowerCase();
+  return LANGS.includes(nav) ? nav : 'en';
+})();
+function t(key, vars){
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.it[key] || key;
+  if (vars) for (const k in vars) s = s.replace('{'+k+'}', vars[k]);
+  return s;
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  $$('.lang-sel').forEach(sel => { sel.value = lang; });
+  const hb = $('#help-body'); if (hb && HELP_HTML[lang]) hb.innerHTML = HELP_HTML[lang];
+  // testi dinamici correnti
+  if (typeof authMode !== 'undefined' && I18N[lang].auth[authMode]){
+    const [title, sub] = I18N[lang].auth[authMode];
+    const at = $('#auth-title'), as = $('#auth-sub');
+    if (at) at.textContent = title; if (as) as.textContent = sub;
+  }
+  if (typeof renderKeypad === 'function' && !$('#auth-pin-block').classList.contains('hidden')) renderKeypad();
+  if (typeof fillQuestions === 'function'){
+    const sel = $('#q-select');
+    if (sel && sel.options.length){ const v = sel.value; fillQuestions(sel); sel.value = v; }
+  }
+  const rq = LS.get('dlm_question');
+  if (rq && $('#recover-q-label')) $('#recover-q-label').textContent = questionText(rq);
+  if (typeof renderChips === 'function' && $('#view-app').classList.contains('active')){ renderChips(); renderGrid(); }
+  if (typeof setGpsUI === 'function' && $('#ov-form').classList.contains('open')) setGpsUI();
+  if (typeof maybeShowInstall === 'function') maybeShowInstall();
+}
+function setLang(l){
+  if (!LANGS.includes(l)) return;
+  lang = l; LS.set('dlm_lang', l); applyLang();
+}
+document.addEventListener('change', e => {
+  if (e.target.classList && e.target.classList.contains('lang-sel')) setLang(e.target.value);
+});
+function questionText(q){
+  if (!q) return '';
+  if (q.questionKey){ const i = parseInt(q.questionKey.slice(1),10); if (I18N[lang].questions[i]) return I18N[lang].questions[i]; }
+  const i = I18N.it.questions.indexOf(q.question);
+  return i >= 0 ? I18N[lang].questions[i] : (q.question || '');
+}
+
+/* ---------- Hash con salt (WebCrypto, con ripiego) ---------- */
+function makeSalt(){
+  const a = new Uint8Array(16);
+  (crypto.getRandomValues ? crypto : window.crypto).getRandomValues(a);
+  return [...a].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+async function hashValue(value, salt){
+  const data = salt + '::' + value;
+  if (crypto.subtle && crypto.subtle.digest){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  // Ripiego per contesti senza WebCrypto: hash iterato, mai il valore in chiaro.
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let round = 0; round < 5000; round++){
+    for (let i = 0; i < data.length; i++){
+      h1 = Math.imul(h1 ^ data.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = Math.imul(h2 + data.charCodeAt(i) + round, 0x85ebca6b) >>> 0;
+    }
+  }
+  return h1.toString(16).padStart(8,'0') + h2.toString(16).padStart(8,'0');
+}
+async function makeSecret(value){
+  const salt = makeSalt();
+  return { salt, hash: await hashValue(value, salt) };
+}
+async function checkSecret(value, secret){
+  if (!secret) return false;
+  return (await hashValue(value, secret.salt)) === secret.hash;
+}
+
+/* ---------- IndexedDB: oggetti e foto ---------- */
+const DB_NAME = 'dove-lho-messo', STORE = 'items';
+let dbPromise = null;
+function openDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath:'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+async function idb(mode, fn){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, mode);
+    const req = fn(tx.objectStore(STORE));
+    tx.oncomplete = () => resolve(req && req.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+const dbAll  = () => idb('readonly',  s => s.getAll());
+const dbPut  = item => idb('readwrite', s => s.put(item));
+const dbDel  = id => idb('readwrite', s => s.delete(id));
+
+/* ---------- Foto: ridimensiona a max 1280px, JPEG ---------- */
+async function processPhoto(file){
+  let bmp = null;
+  try{ bmp = await createImageBitmap(file); }
+  catch(e){
+    bmp = await new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = reject; img.src = url;
+    });
+  }
+  const w = bmp.width, h = bmp.height, scale = Math.min(1, 1280 / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+  canvas.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+  if (bmp.close) bmp.close();
+  return new Promise(resolve => canvas.toBlob(b => resolve(b), 'image/jpeg', 0.82));
+}
+
+/* ============================================================
+   Autenticazione: PIN + domanda di sicurezza
+   ============================================================ */
+const QUESTION_KEYS = ['q0','q1','q2','q3','q4','q5','q6','q7'];
+const LOCK_AFTER = 5, LOCK_MS = 60 * 1000, RELOCK_MS = 15 * 60 * 1000;
+let authMode = 'lock';   // setup-pin | setup-confirm | lock | recover-new | recover-confirm | change-current | change-new | change-confirm
+let pinBuffer = '', pinFirst = '', pendingQuestionOnly = false;
+let relockTimer = null;
+
+function lockState(kind){ return LS.get('dlm_lock_' + kind) || { fails:0, until:0 }; }
+function registerFail(kind){
+  const st = lockState(kind); st.fails++;
+  if (st.fails >= LOCK_AFTER){ st.until = Date.now() + LOCK_MS; st.fails = 0; }
+  LS.set('dlm_lock_' + kind, st); return st;
+}
+function clearFails(kind){ LS.del('dlm_lock_' + kind); }
+function lockRemaining(kind){ return Math.max(0, lockState(kind).until - Date.now()); }
+
+function authText(mode){ return I18N[lang].auth[mode]; }
+function showAuth(mode){
+  authMode = mode; pinBuffer = '';
+  $('#view-app').classList.remove('active');
+  $('#view-auth').classList.add('active');
+  $('#auth-question-block').classList.add('hidden');
+  $('#auth-recover-block').classList.add('hidden');
+  $('#auth-pin-block').classList.remove('hidden');
+  const [title, sub] = authText(mode);
+  $('#auth-title').textContent = title;
+  $('#auth-sub').textContent = sub;
+  $('#forgot-btn').classList.toggle('hidden', mode !== 'lock');
+  $('#pin-error').textContent = '';
+  renderDots(); renderKeypad();
+  clearTimeout(relockTimer);
+}
+function renderDots(){
+  const box = $('#pin-dots'); box.innerHTML = '';
+  const n = Math.max(4, pinBuffer.length);
+  for (let i = 0; i < n; i++){
+    const d = document.createElement('i');
+    if (i < pinBuffer.length) d.className = 'full';
+    box.appendChild(d);
+  }
+}
+function renderKeypad(){
+  const pad = $('#keypad'); pad.innerHTML = '';
+  const locked = (authMode === 'lock' && lockRemaining('pin') > 0);
+  ['1','2','3','4','5','6','7','8','9','C','0','OK'].forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = k === 'C' ? t('cancel_key') : k;
+    if (k === 'C' || k === 'OK') b.className = 'ghost';
+    if (k === 'OK'){ b.style.color = 'var(--yellow)'; b.style.fontSize = '19px'; b.style.fontWeight = '800'; }
+    b.disabled = locked;
+    b.addEventListener('click', () => keyPress(k));
+    pad.appendChild(b);
+  });
+  if (locked) startLockCountdown();
+}
+let countdownTimer = null;
+function startLockCountdown(){
+  clearInterval(countdownTimer);
+  const tick = () => {
+    const left = lockRemaining('pin');
+    if (left <= 0){
+      clearInterval(countdownTimer);
+      $('#pin-error').textContent = '';
+      renderKeypad();
+    } else {
+      $('#pin-error').textContent = t('too_many',{n:Math.ceil(left/1000)});
+    }
+  };
+  tick(); countdownTimer = setInterval(tick, 500);
+}
+function pinError(msg, shakeIt = true){
+  $('#pin-error').textContent = msg;
+  if (shakeIt){
+    const el = $('#auth-pin-block');
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  }
+}
+async function keyPress(k){
+  if (k === 'C'){ pinBuffer = pinBuffer.slice(0, -1); renderDots(); return; }
+  if (k === 'OK'){ await submitPin(); return; }
+  if (pinBuffer.length < 6){ pinBuffer += k; renderDots(); }
+  if (authMode === 'lock' && pinBuffer.length >= 4){
+    // Sblocco automatico appena il PIN è giusto, senza dover toccare OK.
+    if (await checkSecret(pinBuffer, LS.get('dlm_pin'))) await submitPin();
+  }
+}
+async function submitPin(){
+  const pin = pinBuffer;
+  if (pin.length < 4){ pinError(t('pin_len')); return; }
+  if (authMode === 'setup-pin' || authMode === 'recover-new' || authMode === 'change-new'){
+    pinFirst = pin;
+    showAuth(authMode === 'setup-pin' ? 'setup-confirm' : authMode === 'recover-new' ? 'recover-confirm' : 'change-confirm');
+    return;
+  }
+  if (authMode === 'setup-confirm' || authMode === 'recover-confirm' || authMode === 'change-confirm'){
+    if (pin !== pinFirst){
+      pinBuffer = ''; renderDots();
+      pinError(t('pin_mismatch'));
+      return;
+    }
+    LS.set('dlm_pin', await makeSecret(pin));
+    clearFails('pin');
+    if (authMode === 'setup-confirm'){ showQuestionSetup(false); return; }
+    toast(t(authMode === 'recover-confirm' ? 'toast_pin_reset' : 'toast_pin_changed'));
+    enterApp(); return;
+  }
+  if (authMode === 'change-current'){
+    if (await checkSecret(pin, LS.get('dlm_pin'))){ showAuth('change-new'); }
+    else { pinBuffer = ''; renderDots(); pinError(t('pin_current_wrong')); }
+    return;
+  }
+  // lock
+  if (lockRemaining('pin') > 0){ startLockCountdown(); return; }
+  if (await checkSecret(pin, LS.get('dlm_pin'))){
+    clearFails('pin'); enterApp();
+  } else {
+    const st = registerFail('pin');
+    pinBuffer = ''; renderDots();
+    if (st.until > Date.now()){ renderKeypad(); }
+    else pinError(t('pin_wrong',{n:LOCK_AFTER-st.fails}));
+  }
+}
+function fillQuestions(select){
+  select.innerHTML = '';
+  QUESTION_KEYS.forEach((k,i) => {
+    const o = document.createElement('option'); o.value = k; o.textContent = I18N[lang].questions[i];
+    select.appendChild(o);
+  });
+}
+function showQuestionSetup(onlyQuestion){
+  pendingQuestionOnly = onlyQuestion;
+  $('#view-app').classList.remove('active');
+  $('#view-auth').classList.add('active');
+  $('#auth-pin-block').classList.add('hidden');
+  $('#auth-recover-block').classList.add('hidden');
+  $('#auth-question-block').classList.remove('hidden');
+  $('#q-title').textContent = t(onlyQuestion ? 'q_change_title' : 'q_title');
+  $('#q-sub').textContent = t(onlyQuestion ? 'q_sub_change' : 'q_sub');
+  $('#q-save').textContent = t(onlyQuestion ? 'q_save' : 'q_save_open');
+  $('#q-error').textContent = '';
+  $('#q-answer').value = '';
+  fillQuestions($('#q-select'));
+  const existing = LS.get('dlm_question');
+  if (existing) $('#q-select').value = existing.questionKey || ('q' + Math.max(0, I18N.it.questions.indexOf(existing.question)));
+}
+$('#q-save').addEventListener('click', async () => {
+  const answer = norm($('#q-answer').value);
+  if (answer.length < 2){ $('#q-error').textContent = t('answer_short'); return; }
+  const secret = await makeSecret(answer);
+  LS.set('dlm_question', { questionKey: $('#q-select').value, salt: secret.salt, hash: secret.hash });
+  toast(t(pendingQuestionOnly ? 'toast_q_updated' : 'toast_ready'));
+  enterApp();
+});
+$('#forgot-btn').addEventListener('click', () => {
+  const q = LS.get('dlm_question');
+  if (!q){
+    pinError(t('no_question'), false);
+    return;
+  }
+  $('#auth-pin-block').classList.add('hidden');
+  $('#auth-question-block').classList.add('hidden');
+  $('#auth-recover-block').classList.remove('hidden');
+  $('#recover-q-label').textContent = questionText(q);
+  $('#recover-answer').value = '';
+  $('#recover-error').textContent = lockRemaining('answer') > 0
+    ? t('too_many',{n:Math.ceil(lockRemaining('answer')/1000)}) : '';
+});
+$('#recover-back').addEventListener('click', () => showAuth('lock'));
+$('#recover-go').addEventListener('click', async () => {
+  if (lockRemaining('answer') > 0){
+    $('#recover-error').textContent = t('too_many',{n:Math.ceil(lockRemaining('answer')/1000)});
+    return;
+  }
+  const q = LS.get('dlm_question');
+  const answer = norm($('#recover-answer').value);
+  if (answer && await checkSecret(answer, q)){
+    clearFails('answer');
+    showAuth('recover-new');
+  } else {
+    const st = registerFail('answer');
+    $('#recover-error').textContent = st.until > Date.now()
+      ? t('too_many',{n:Math.ceil((st.until-Date.now())/1000)})
+      : t('answer_wrong',{n:LOCK_AFTER-st.fails});
+  }
+});
+document.addEventListener('keydown', e => {
+  if (!$('#view-auth').classList.contains('active')) return;
+  if ($('#auth-pin-block').classList.contains('hidden')) return;
+  if (/^[0-9]$/.test(e.key)) keyPress(e.key);
+  else if (e.key === 'Backspace') keyPress('C');
+  else if (e.key === 'Enter') keyPress('OK');
+});
+</script>
+<script>
+'use strict';
+/* ============================================================
+   App: oggetti, ricerca, filtri, scheda, form, GPS, install
+   ============================================================ */
+let items = [], activePlace = '', currentId = null, editingId = null;
+let formPhotoBlob = null, formPhotoChanged = false, formLat = null, formLng = null;
+let objectUrls = [];
+
+function armRelock(){
+  clearTimeout(relockTimer);
+  relockTimer = setTimeout(() => {
+    if ($('#view-app').classList.contains('active')){
+      closeAllOverlays();
+      showAuth('lock');
+      toast(t('toast_relocked'));
+    }
+  }, RELOCK_MS);
+}
+['pointerdown','keydown','input'].forEach(ev =>
+  document.addEventListener(ev, () => { if ($('#view-app').classList.contains('active')) armRelock(); }, { passive:true }));
+
+async function enterApp(){
+  $('#view-auth').classList.remove('active');
+  $('#view-app').classList.add('active');
+  armRelock();
+  await loadItems();
+  maybeShowInstall();
+}
+async function loadItems(){
+  try{ items = (await dbAll()) || []; }
+  catch(e){ items = []; toast(t('db_error')); }
+  items.sort((a,b) => (b.updated || 0) - (a.updated || 0));
+  renderChips(); renderGrid();
+}
+function photoUrl(item){
+  if (!item.photo) return null;
+  const url = URL.createObjectURL(item.photo);
+  objectUrls.push(url);
+  return url;
+}
+function filteredItems(){
+  const q = norm($('#search').value);
+  return items.filter(it => {
+    if (activePlace && it.place !== activePlace) return false;
+    if (!q) return true;
+    return norm(it.name).includes(q) || norm(it.place).includes(q) || norm(it.note).includes(q);
+  });
+}
+function renderChips(){
+  const places = [...new Set(items.map(i => i.place).filter(Boolean))].sort((a,b) => a.localeCompare(b,'it'));
+  if (activePlace && !places.includes(activePlace)) activePlace = '';
+  const box = $('#chips'); box.innerHTML = '';
+  if (!places.length) return;
+  const mk = (label, value) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (activePlace === value ? ' on' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => { activePlace = value; renderChips(); renderGrid(); });
+    box.appendChild(b);
+  };
+  mk(t('all_places'), '');
+  places.forEach(p => mk(p, p));
+}
+function renderGrid(){
+  objectUrls.forEach(u => URL.revokeObjectURL(u)); objectUrls = [];
+  const list = filteredItems();
+  const grid = $('#grid'); grid.innerHTML = '';
+  list.forEach(it => {
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'card';
+    const url = photoUrl(it);
+    card.innerHTML =
+      '<div class="ph">' + (url
+        ? '<img alt="" src="' + url + '">'
+        : '<svg width="54" height="54" style="color:#B9A8F5"><use href="#i-box"/></svg>') + '</div>' +
+      '<div class="body"><div class="name">' + esc(it.name) + '</div>' +
+      '<div class="place"><svg width="15" height="15"><use href="#i-pin"/></svg><span>' + esc(it.place) + '</span></div></div>';
+    card.addEventListener('click', () => openDetail(it.id));
+    grid.appendChild(card);
+  });
+  const searching = norm($('#search').value) || activePlace;
+  $('#empty').classList.toggle('hidden', list.length > 0);
+  if (!list.length){
+    $('#empty-title').textContent = t(searching ? 'not_found_title' : 'empty_title');
+    $('#empty-txt').textContent = t(searching ? 'not_found_txt' : 'empty_txt');
+  }
+  $('#count-line').textContent = items.length ? (list.length===1?t('count_one'):t('count_many',{n:list.length})) + t(searching?'count_found':'count_saved') : '';
+}
+$('#search').addEventListener('input', renderGrid);
+
+/* ---------- Overlay helpers ---------- */
+function openOverlay(id){ $(id).classList.add('open'); }
+function closeOverlay(el){ el.classList.remove('open'); }
+function closeAllOverlays(){ $$('.overlay.open').forEach(closeOverlay); }
+$$('.overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) closeOverlay(ov); });
+  ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOverlay(ov)));
+});
+
+/* ---------- Scheda oggetto ---------- */
+function openDetail(id){
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  currentId = id;
+  const url = photoUrl(it);
+  $('#d-photo').innerHTML = url
+    ? '<img alt="' + esc(t('photo_of',{name:it.name})) + '" src="' + url + '">'
+    : '<div class="nophoto"><svg width="72" height="72" style="color:#B9A8F5"><use href="#i-box"/></svg></div>';
+  $('#d-name').textContent = it.name;
+  $('#d-place').textContent = it.place;
+  $('#d-note-row').classList.toggle('hidden', !it.note);
+  $('#d-note').textContent = it.note || '';
+  const hasGps = typeof it.lat === 'number' && typeof it.lng === 'number';
+  $('#d-gps-row').classList.toggle('hidden', !hasGps);
+  if (hasGps) $('#d-maps').href = 'https://www.google.com/maps?q=' + it.lat + ',' + it.lng;
+  openOverlay('#ov-detail');
+}
+$('#d-move').addEventListener('click', () => {
+  const it = items.find(i => i.id === currentId); if (!it) return;
+  $('#m-name').textContent = it.name;
+  $('#m-place').value = '';
+  closeOverlay($('#ov-detail'));
+  openOverlay('#ov-move');
+  setTimeout(() => $('#m-place').focus(), 250);
+});
+$('#m-save').addEventListener('click', async () => {
+  const it = items.find(i => i.id === currentId); if (!it) return;
+  const place = $('#m-place').value.trim();
+  if (!place){ toast(t('write_new_place')); return; }
+  it.place = place; it.updated = Date.now();
+  await dbPut(it);
+  closeOverlay($('#ov-move'));
+  await loadItems();
+  toast(t('toast_moved',{place}));
+});
+$('#d-edit').addEventListener('click', () => {
+  closeOverlay($('#ov-detail'));
+  openForm(currentId);
+});
+$('#d-delete').addEventListener('click', () => {
+  const it = items.find(i => i.id === currentId); if (!it) return;
+  $('#c-title').textContent = t('delete_title',{name:it.name});
+  $('#c-txt').textContent = t('delete_txt');
+  closeOverlay($('#ov-detail'));
+  openOverlay('#ov-confirm');
+});
+$('#c-yes').addEventListener('click', async () => {
+  if (currentId == null) return;
+  await dbDel(currentId);
+  currentId = null;
+  closeOverlay($('#ov-confirm'));
+  await loadItems();
+  toast(t('toast_deleted'));
+});
+
+/* ---------- Form aggiungi / modifica ---------- */
+function setGpsUI(){
+  const has = typeof formLat === 'number';
+  $('#f-gps-status').textContent = has
+    ? t('gps_saved',{lat:formLat.toFixed(5),lng:formLng.toFixed(5)})
+    : t('gps_hint');
+  $('#f-gps-add').textContent = t(has ? 'gps_update' : 'gps_add');
+  $('#f-gps-remove').classList.toggle('hidden', !has);
+}
+function setPreview(blob){
+  const box = $('#f-preview');
+  if (blob){
+    $('#f-preview-img').src = URL.createObjectURL(blob);
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+    $('#f-preview-img').removeAttribute('src');
+  }
+}
+function openForm(id){
+  editingId = id || null;
+  formPhotoBlob = null; formPhotoChanged = false; formLat = null; formLng = null;
+  $('#f-error').textContent = '';
+  $('#f-camera').value = ''; $('#f-gallery').value = '';
+  if (editingId){
+    const it = items.find(i => i.id === editingId);
+    $('#f-title').textContent = t('edit_item');
+    $('#f-name').value = it.name; $('#f-place').value = it.place; $('#f-note').value = it.note || '';
+    formPhotoBlob = it.photo || null;
+    formLat = typeof it.lat === 'number' ? it.lat : null;
+    formLng = typeof it.lng === 'number' ? it.lng : null;
+  } else {
+    $('#f-title').textContent = t('add_item');
+    $('#f-name').value = ''; $('#f-place').value = ''; $('#f-note').value = '';
+  }
+  setPreview(formPhotoBlob);
+  setGpsUI();
+  openOverlay('#ov-form');
+}
+$('#add-btn').addEventListener('click', () => openForm(null));
+$('#f-camera-btn').addEventListener('click', () => $('#f-camera').click());
+$('#f-gallery-btn').addEventListener('click', () => $('#f-gallery').click());
+async function onPhotoChosen(input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  try{
+    formPhotoBlob = await processPhoto(file);
+    formPhotoChanged = true;
+    setPreview(formPhotoBlob);
+  }catch(e){
+    $('#f-error').textContent = t('photo_error');
+  }
+}
+$('#f-camera').addEventListener('change', e => onPhotoChosen(e.target));
+$('#f-gallery').addEventListener('change', e => onPhotoChosen(e.target));
+$('#f-gps-add').addEventListener('click', () => {
+  if (!navigator.geolocation){
+    $('#f-gps-status').textContent = t('gps_unavailable');
+    return;
+  }
+  $('#f-gps-status').textContent = t('gps_searching');
+  navigator.geolocation.getCurrentPosition(
+    pos => { formLat = pos.coords.latitude; formLng = pos.coords.longitude; setGpsUI(); },
+    err => {
+      $('#f-gps-status').textContent = t(err && err.code===1 ? 'gps_denied' : 'gps_not_found');
+    },
+    { enableHighAccuracy:true, timeout:12000, maximumAge:60000 }
+  );
+});
+$('#f-gps-remove').addEventListener('click', () => { formLat = null; formLng = null; setGpsUI(); });
+$('#f-save').addEventListener('click', async () => {
+  const name = $('#f-name').value.trim();
+  const place = $('#f-place').value.trim();
+  if (!name){ $('#f-error').textContent = t('need_name'); $('#f-name').focus(); return; }
+  if (!place){ $('#f-error').textContent = t('need_place'); $('#f-place').focus(); return; }
+  const now = Date.now();
+  const existing = editingId ? items.find(i => i.id === editingId) : null;
+  const item = {
+    id: existing ? existing.id : now.toString(36) + Math.random().toString(36).slice(2, 8),
+    name, place,
+    note: $('#f-note').value.trim(),
+    photo: formPhotoBlob || null,
+    lat: formLat, lng: formLng,
+    created: existing ? existing.created : now,
+    updated: now
+  };
+  try{ await dbPut(item); }
+  catch(e){ $('#f-error').textContent = t('save_error'); return; }
+  closeOverlay($('#ov-form'));
+  await loadItems();
+  toast(t(existing ? 'toast_updated' : 'toast_saved'));
+});
+
+/* ---------- Header: aiuto, sicurezza, blocco ---------- */
+$('#help-btn').addEventListener('click', () => openOverlay('#ov-help'));
+$('#settings-btn').addEventListener('click', () => openOverlay('#ov-settings'));
+function lockNow(){ closeAllOverlays(); showAuth('lock'); }
+$('#lock-btn').addEventListener('click', lockNow);
+$('#s-lock-now').addEventListener('click', lockNow);
+$('#s-change-pin').addEventListener('click', () => { closeAllOverlays(); showAuth('change-current'); });
+$('#s-change-question').addEventListener('click', () => { closeAllOverlays(); showQuestionSetup(true); });
+
+/* ---------- Aggiungi alla schermata Home ---------- */
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  maybeShowInstall();
+});
+window.addEventListener('appinstalled', () => {
+  LS.set('dlm_install_dismissed', true);
+  $('#install-banner').classList.remove('show');
+});
+function isStandalone(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function maybeShowInstall(){
+  const standalone = isStandalone();
+  $$('.install-manual').forEach(b => b.classList.toggle('hidden', standalone));
+  if (!$('#view-app').classList.contains('active')) return;
+  if (standalone || LS.get('dlm_install_dismissed')) return;
+  $('#install-txt').textContent = t('install_txt');
+  $('#install-go').textContent = t('add');
+  $('#install-banner').classList.add('show');
+}
+async function doInstall(){
+  if (installPrompt){
+    installPrompt.prompt();
+    try{ await installPrompt.userChoice; }catch(e){}
+    installPrompt = null;
+    LS.set('dlm_install_dismissed', true);
+    $('#install-banner').classList.remove('show');
+  } else {
+    $('#install-steps').innerHTML = t('install_steps');
+    openOverlay('#ov-install');
+  }
+}
+$('#install-go').addEventListener('click', () => {
+  LS.set('dlm_install_dismissed', true);
+  $('#install-banner').classList.remove('show');
+  doInstall();
+});
+$$('.install-manual').forEach(b => b.addEventListener('click', doInstall));
+$('#install-x').addEventListener('click', () => {
+  LS.set('dlm_install_dismissed', true);
+  $('#install-banner').classList.remove('show');
+});
+
+/* ---------- Avvio ---------- */
+(function boot(){
+  applyLang();
+  if (LS.get('dlm_pin')) showAuth('lock');
+  else showAuth('setup-pin');
+})();
+
+/* ---------- PWA: service worker (fallisce in silenzio dove non supportato, es. iframe itch.io) ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  });
+}
+</script>
+</body>
+</html>
