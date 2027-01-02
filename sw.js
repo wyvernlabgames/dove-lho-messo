@@ -3,7 +3,7 @@
    mai nella cache: qui ci sono solo i file dell'app.
    La pagina (index.html) è NETWORK-FIRST: online si vede sempre
    l'ultima versione pubblicata, la cache serve solo offline. */
-const CACHE = 'dove-lho-messo-v4';
+const CACHE = 'dove-lho-messo-v5';
 const ASSETS = [
   './',
   './index.html',
